@@ -14,7 +14,7 @@
     <ApplicationIcon>Assets\modac2.ico</ApplicationIcon>
 
     <!-- Version is edited here (MOD-AC2S Player reads it from here too). Numeric three-part FileVersion uses 0.5.0 for 0.5.00 (as 1.0.0 for 1.0.00). -->
-    <VersionPrefix>1.0.8</VersionPrefix>
+    <VersionPrefix>1.0.9</VersionPrefix>
     <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\build.number').Trim())</BuildNumber>
     <FileVersion>$(VersionPrefix).$(BuildNumber)</FileVersion>
     <InformationalVersion>$(VersionPrefix)+build.$(BuildNumber)</InformationalVersion>

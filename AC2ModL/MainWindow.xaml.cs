@@ -82,6 +82,7 @@ public partial class MainWindow : Window
 
     private UpdateInfo? _update;                // what the site says is newest
     private bool _updateBusy, _updateInstalled;
+    private bool _engineOffered;                // the banner at the top is offering a newer world engine (not a newer AC2ModL)
     private bool _setupBusy;
 
     private readonly LobbyClient _lobby = new();
@@ -119,6 +120,7 @@ public partial class MainWindow : Window
 
         UpdateCheck.CleanUp();
         Log("AC2ModL ready.", LogKind.Good);
+        if (DesktopShortcut.Refresh() is { } shortcut) Log($"The desktop shortcut is now named \"{shortcut}\".", LogKind.Info);
         ApplyArea();
         if (GameInstall.Check(_legionsFolder) is { } clientProblem) Log(clientProblem + " Open SETUP to choose the folder.", LogKind.Warn);
         else Log($"Found Asheron's Call 2: Legions client {GameInstall.ClientVersion(_legionsFolder)} in {_legionsFolder}", LogKind.Good);
@@ -816,12 +818,13 @@ public partial class MainWindow : Window
             UpdateNotes.Text = info.Notes.Length > 0 ? string.Join(Environment.NewLine, info.Notes.Select(n => "·  " + n)) : "";
             if (UpdateCheck.IsNewer(info))
             {
+                _engineOffered = false;
                 ShowUpdateBanner(info);
                 Log($"A newer AC2ModL is ready: {info.Short} (you have {AppInfo.Short}). Press DOWNLOAD UPDATE at the top of the window.", LogKind.Good);
             }
             else
             {
-                if (!_updateInstalled) UpdateBanner.Visibility = Visibility.Collapsed;
+                if (!_updateInstalled && !_setupBusy) RefreshEngineBanner(info, announce: true);
                 if (!silent) Log($"AC2ModL is up to date ({AppInfo.Short}).", LogKind.Good);
             }
             if (InSetup && !_setupBusy) RefreshSetup();
@@ -840,6 +843,41 @@ public partial class MainWindow : Window
         UpdateBanner.Visibility = Visibility.Visible;
     }
 
+    /// <summary>
+    /// With AC2ModL itself up to date: offers the site's world engine in the banner when the one installed on this PC is older, and takes
+    /// the banner away when it is not (or no engine is installed; the SETUP tab offers the first download).
+    /// </summary>
+    private void RefreshEngineBanner(UpdateInfo? info, bool announce)
+    {
+        if (Components.EngineUpdate(info) is not { } engine)
+        {
+            _engineOffered = false;
+            UpdateBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var first = !_engineOffered;
+        _engineOffered = true;
+        var name = Components.EngineText(engine.Version);
+        UpdateTitle.Text = $"WORLD UPDATE READY  ·  Legions world engine {name}";
+        UpdateDetail.Text = (info is { Notes.Length: > 0 } ? info.Notes[0] + " " : "") +
+                            $"Stop the world first (SETUP). The download is {GameInstall.FormatSize(engine.Size)} and is checked before it is installed.";
+        UpdateButton.Content = "UPDATE WORLD";
+        UpdateButton.IsEnabled = true;
+        UpdateTrack.Visibility = Visibility.Collapsed;
+        UpdateBanner.Visibility = Visibility.Visible;
+        if (announce && first) Log($"A newer Legions world engine is ready: {name}. Stop the world, then press UPDATE WORLD at the top of the window.", LogKind.Good);
+    }
+
+    /// <summary>The banner's button while it offers the world engine: the same download as the engine's row on the SETUP tab.</summary>
+    private async Task UpdateEngineFromBannerAsync()
+    {
+        if (_setupBusy || _updateBusy) return;
+        UpdateButton.IsEnabled = false;
+        UpdateDetail.Text = "Downloading the world engine…";
+        var done = await RunComponentAsync(Components.EngineKey); // refreshes the banner itself when it is through
+        if (!done && _engineOffered) UpdateDetail.Text = "The world engine was not updated (the log below says why). If the world is running, stop it on the SETUP tab, then press UPDATE WORLD again.";
+    }
+
     private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(silent: false);
 
     private void OnAutoUpdateChanged(object sender, RoutedEventArgs e)
@@ -852,6 +890,7 @@ public partial class MainWindow : Window
     private async void OnUpdateButton(object sender, RoutedEventArgs e)
     {
         if (_updateInstalled) { RestartIntoUpdate(); return; }
+        if (_engineOffered) { await UpdateEngineFromBannerAsync(); return; }
         if (_update is not { } info || _updateBusy) return;
         _updateBusy = true;
         UpdateButton.IsEnabled = false;
@@ -967,6 +1006,7 @@ public partial class MainWindow : Window
                     what = "the Legions world engine";
                     SetupNote.Text = "Downloading the engine…";
                     failed = _update?.Engine is { } engine ? await Components.InstallEngineAsync(engine, progress, CancellationToken.None) : "The site does not offer the engine.";
+                    if (failed is null && LocalWorld.EngineVersion() is { } now) what += $" {now.ToString(3)} (build {Math.Max(now.Revision, 0)})";
                     break;
                 case Components.DataKey:
                     what = "the Legions world data";
@@ -989,7 +1029,9 @@ public partial class MainWindow : Window
         SetupNote.Text = "";
         if (failed is null) Log($"Ready: {what}.", LogKind.Good); else Log($"Could not get {what}: {failed}", LogKind.Bad);
         PlayLocalBox.IsEnabled = LocalWorld.Installed;
-        RefreshSetup();
+        // The banner's engine offer goes away once the engine is current (whichever button fetched it), and comes back if it was not.
+        if (key == Components.EngineKey && !_updateInstalled && !_updateBusy && _update is { } site && !UpdateCheck.IsNewer(site)) RefreshEngineBanner(site, announce: false);
+        if (InSetup) RefreshSetup();
         return failed is null;
     }
 

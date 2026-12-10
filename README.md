@@ -8,9 +8,9 @@ This repository is a snapshot copied from the development PC on 9 December 2026.
 
 | Folder | What it is | Version at snapshot |
 | --- | --- | --- |
-| `publish.ps1`, `AC2ModL/` | The AC2ModL launcher (WPF, .NET 10, Windows) | 1.6.0 build 9 |
-| `modac2-legions/` | The Legions world engine (MOD-AC2S server, .NET 10) | 1.0.8 build 222 |
-| `legions-site/` | Legions lobby (Cloudflare Durable Object) and the `/legions/` web pages | matches launcher 1.6.0 |
+| `publish.ps1`, `AC2ModL/` | The AC2ModL launcher (WPF, .NET 10, Windows) | 1.7.0 build 10 |
+| `modac2-legions/` | The Legions world engine (MOD-AC2S server, .NET 10) | 1.0.9 build 223 |
+| `legions-site/` | Legions lobby (Cloudflare Durable Object) and the `/legions/` web pages | matches launcher 1.7.0 |
 
 ### modac2-legions
 
@@ -31,10 +31,21 @@ Launcher:
 World engine:
 
 ```powershell
-dotnet build modac2-legions\server\MODAC2.Server.csproj -c Release
+dotnet build modac2-legions\server\MODAC2.Server.csproj -c Release -r win-x64 --self-contained false -o modac2-legions\build\server
 ```
 
 The launcher expects the engine build at `%LOCALAPPDATA%\AC2ModL\servers\modac2-legions\build\server\MODAC2.Server.exe`.
+
+## Releasing through the site
+
+The launcher reads `https://www.mod-ac2.net/legions/update.json` (source: `legions-site/public/legions/update.json`). A release is four files in the site's `/legions/` folder:
+
+- `AC2ModL.exe`: the published launcher. Its file version must be `<version>.<build>` as named in `update.json`.
+- `legions-world-engine.zip`: the engine's build folder zipped with `MODAC2.Server.exe` at the top level (no DAT files, no world data).
+- `update.json`: version, build, notes, and the size and SHA-256 of both downloads (`engine.version` is the engine's file version, e.g. `1.0.9.223`).
+- `restoration.json`: the restoration list the page and the launcher show.
+
+From launcher 1.7.0 on, an installed engine older than `engine.version` is offered as UPDATE WORLD; the world has to be stopped first.
 
 ## Not included
 

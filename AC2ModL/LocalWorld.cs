@@ -27,6 +27,22 @@ internal static class LocalWorld
     private static string OutLog => Path.Combine(WorldFolder, "server.out.log");
     private static string ErrLog => Path.Combine(WorldFolder, "server.err.log");
 
+    /// <summary>
+    /// The installed engine's version and build ("1.0.9.223"), read from the program's own details; null when there is no engine or it does not say.
+    /// </summary>
+    public static Version? EngineVersion()
+    {
+        foreach (var file in new[] { Path.ChangeExtension(ServerExe, ".dll"), ServerExe })
+        {
+            try
+            {
+                if (File.Exists(file) && Version.TryParse(FileVersionInfo.GetVersionInfo(file).FileVersion, out var version)) return version;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { /* try the next one */ }
+        }
+        return null;
+    }
+
     /// <summary>The engine and the Legions data files are all in place.</summary>
     public static bool Installed =>
         File.Exists(ServerExe) &&

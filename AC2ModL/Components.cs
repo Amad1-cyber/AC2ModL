@@ -44,8 +44,13 @@ internal static class Components
         }, siteOnline == true ? ComponentStatus.Ok : ComponentStatus.Optional, null));
 
         var engine = File.Exists(LocalWorld.ServerExe);
+        var installed = engine ? LocalWorld.EngineVersion() : null;
         list.Add(engine
-            ? new(EngineKey, "Legions world engine (play on this PC, host online)", "installed", ComponentStatus.Ok, null, LocalWorld.EngineFolder)
+            ? EngineUpdate(site) is { } newer
+                ? new(EngineKey, "Legions world engine (play on this PC, host online)",
+                      $"installed {EngineText(installed)}  ·  {EngineText(newer.Version)} is ready ({GameInstall.FormatSize(newer.Size)} from www.mod-ac2.net); stop the world first",
+                      ComponentStatus.Ok, "UPDATE", LocalWorld.EngineFolder)
+                : new(EngineKey, "Legions world engine (play on this PC, host online)", installed is null ? "installed" : $"installed {EngineText(installed)}", ComponentStatus.Ok, null, LocalWorld.EngineFolder)
             : new(EngineKey, "Legions world engine (play on this PC, host online)",
                   site?.Engine is { } file ? $"not installed  ·  {GameInstall.FormatSize(file.Size)} from www.mod-ac2.net" : "not installed  ·  the site does not offer it; playing online does not need it",
                   ComponentStatus.Optional, site?.Engine is null ? null : "DOWNLOAD"));
@@ -67,6 +72,23 @@ internal static class Components
             : new("tunnel", "Tunnel to www.mod-ac2.net (only to host the world)", "not set up  ·  players do not need it; the site's owner sets it up once (setup-legions-tunnel.ps1)", ComponentStatus.Optional, null));
         return list;
     }
+
+    /// <summary>
+    /// The engine the site offers, when one is installed here and the site's is newer (version first, then the build count); otherwise null.
+    /// An installed engine that does not say its version counts as older, so it can always be brought up to date.
+    /// </summary>
+    public static SiteFile? EngineUpdate(UpdateInfo? site)
+    {
+        if (site?.Engine is not { } offered || !File.Exists(LocalWorld.ServerExe)) return null;
+        if (!Version.TryParse(offered.Version, out var latest) || latest.Revision < 0) return null; // the app's own version stands in when the manifest names none
+        return LocalWorld.EngineVersion() is { } current && latest <= current ? null : offered;
+    }
+
+    /// <summary>"v1.0.9 · build 223" from "1.0.9.223".</summary>
+    public static string EngineText(string? version) => Version.TryParse(version, out var parsed) ? EngineText(parsed) : version ?? "";
+
+    private static string EngineText(Version? version) =>
+        version is null ? "" : version.Revision >= 0 ? $"v{version.ToString(3)} · build {version.Revision}" : $"v{version}";
 
     // ---------------------------------------------------------------- cloudflared
 

@@ -1,15 +1,23 @@
 {
-    "app":  "AC2ModL",
-    "version":  "1.6.0",
-    "build":  9,
-    "file":  "AC2ModL.exe",
-    "published":  "2026-12-09",
-    "released":  "9 December 2026",
-    "notes":  [
-                  "New: the launcher now supplies the small library (dsound3d) that the game looks for when it starts its sound, so the game can start its sound on Windows Vista and later, Windows 11 included. Nothing is written to the game\u0027s folder or to Windows.",
-                  "The restoration list is brought up to date: the Skills, Quest, Fellowship and Allegiance windows, the backpack, wearing armour and hats, potions and slayer elixirs are confirmed in the game."
-              ],
-    "url":  "/legions/AC2ModL.exe",
-    "size":  497313,
-    "sha256":  "03648150e695c61c3cf4bf7a0ca290f8a0b1192719f28875e54df6f4b07fb6f5"
+    "app": "AC2ModL",
+    "version": "1.7.0",
+    "build": 10,
+    "file": "AC2ModL.exe",
+    "published": "2026-12-10",
+    "released": "10 December 2026",
+    "notes": [
+        "New: AC2ModL now updates the Legions world engine too. When the site has a newer engine than the one on this PC, UPDATE WORLD appears at the top of the window (and UPDATE on the engine's row in SETUP). Stop the world first; the download is checked before it is installed.",
+        "Legions world engine 1.0.9 (build 223): crafting recipes are read from the Legions data (672 recipes in 16 subjects), 20 retail item properties are read, placed vendors keep the Legions store groups, and 150 retail hunt quests are in play. These are built and checked against the data, and still wait to be confirmed in the game.",
+        "After an update, the desktop shortcut is renamed for the new version and build.",
+        "The restoration list is brought up to date: crafting recipes are no longer at zero."
+    ],
+    "url": "/legions/AC2ModL.exe",
+    "size": 503415,
+    "sha256": "27c21586b272e6883b9adc5baa1f75619d13f78b1db26a607928f86d397bf7a5",
+    "engine": {
+        "url": "/legions/legions-world-engine.zip",
+        "size": 2948496,
+        "sha256": "4ae7c35f1d18f77810f4f4d950a3ce8edc85e1408d5d19da0fe39d45079ba1a2",
+        "version": "1.0.9.223"
+    }
 }

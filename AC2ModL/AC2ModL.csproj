@@ -10,7 +10,7 @@
     <RootNamespace>AC2ModL</RootNamespace>
     <ApplicationIcon>Assets\ac2modl.ico</ApplicationIcon>
     <!-- The version is raised by hand for a release; the build count is build.number, raised by publish.ps1 on every publish. -->
-    <Version>1.6.0</Version>
+    <Version>1.7.0</Version>
     <BuildNumber>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\build.number').Trim())</BuildNumber>
     <AssemblyVersion>$(Version).$(BuildNumber)</AssemblyVersion>
     <FileVersion>$(Version).$(BuildNumber)</FileVersion>
