@@ -1,5 +1,5 @@
 {
-  "updated": "9 December 2026",
+  "updated": "10 December 2026",
   "comment": "Asheron's Call 2: Legions is being restored to working order. Some parts already work and have been confirmed in the game; others are built but still waiting to be confirmed, and a few are not done yet. This list is kept up to date as each part is checked.",
   "scale": "How the percentages are counted: every item below is 100% when it works and has been confirmed in the game, 50% when it is built or loaded but not yet confirmed in the game, and 0% when it does not work yet. A subject's percentage is the average of its items; the Legions total is the average of the five subjects.",
   "expectations": [
@@ -100,22 +100,22 @@
         {
           "name": "NPCs and vendors",
           "score": 50,
-          "note": "Confirmed around Arwic: people stand in town, speak and offer quests. 679 NPCs are placed, with 22 vendors and 297 offers; the shops are still to be checked in the game."
+          "note": "Confirmed around Arwic: people stand in town, speak and offer quests. 723 NPCs are placed. The Legions vendors' own store groups are now read from the data: 32 vendors hold 2,085 offers. Only 11 of the 94 Legions vendors have a known place in the world, and retail prices were set by players, so prices are our own. The shops are still to be checked in the game."
         },
         {
           "name": "Quests",
           "score": 50,
-          "note": "The Quest window lists quests in the game (confirmed). 582 of the game's quests are in the data and 304 more come from the wiki list; 63 have their journal words restored and 422 still lack them."
+          "note": "The Quest window lists quests in the game (confirmed). 582 of the game's quests are in the data and 295 more come from the wiki list. 191 are read as hunts (was 112) and 150 of them are offered in the world (was 103); 142 ask for something not built yet and 202 have no journal words in the data."
         },
         {
           "name": "Items and loot",
           "score": 50,
-          "note": "Items show in the backpack and can be worn, drunk, dropped and picked up (confirmed). 1,593 item definitions can drop and 991 armour pieces are in; what the creatures drop and what the shops sell are still to be checked across the world."
+          "note": "Items show in the backpack and can be worn, drunk, dropped and picked up (confirmed). 2,094 item definitions can drop and 991 armour pieces are in. The 20 Legions treasure properties (of Sturdiness to of Imperviousness, of Bloodthirst to of Soul-Rending, and the speed and vigor ones) are now read from the data; what the creatures drop and what the shops sell are still to be checked across the world."
         },
         {
           "name": "Crafting recipes",
-          "score": 0,
-          "note": "The Legions data's recipes are not read yet."
+          "score": 50,
+          "note": "Built, not yet confirmed in the game: 672 of the 699 Legions recipes are read in 16 subjects with 16 materials, 126 creature trophies feed 397 of them, and 350 unlock through mastery. 27 are held back (saddles and quest recipes that make no item)."
         }
       ]
     },
