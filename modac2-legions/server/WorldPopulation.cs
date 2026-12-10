@@ -72,6 +72,9 @@ internal sealed class WorldActor
     public List<(string Hall, Placement At)>? HallExits;
     public uint RequiredLevel = 1;
     public uint StoreTemplate;
+    /// <summary>The Legions data's store group the vendor keeps (stat 314, StoreGroup) and its name there ("Mined Traits").</summary>
+    public uint StoreGroup;
+    public string StoreTitle = "";
     /// <summary>The object's own text from the installed data (stat 258, Description): a teaching stone's lesson.</summary>
     public string Description = "";
     /// <summary>Made by a world event (a raider or a roaming boss): it does not come back after it dies or the event ends.</summary>
@@ -318,6 +321,7 @@ internal sealed partial class WorldPopulation
             }
             uint Stat(uint key, uint fallback) => quality.ints?.TryGetValue((IntStat)key, out var value) == true && value > 0 ? (uint)value : fallback;
             var storeTemplate = quality.dids?.TryGetValue((DataIdStat)312, out var storeDid) == true ? storeDid.id : 0;
+            var storeGroup = quality.dids?.TryGetValue((DataIdStat)314, out var groupDid) == true ? groupDid.id : 0;
             var actor = new WorldActor {
                 Id = LongHex(S(row, "iid")), Entity = entity, Visual = visual, Type = Stat(0x14, 1),
                 At = new Placement(cell, F(row, "x"), F(row, "y"), F(row, "z"), 0),
@@ -325,7 +329,7 @@ internal sealed partial class WorldPopulation
                 Scale = F(row, "scale", 1), NativeName = quality.weenieDesc?.name,
                 // A capture's "%hash%" name is an unresolved string reference, not a name.
                 Name = S(row, "name") is { Length: > 0 } name && name != "-" && !name.StartsWith('%') ? name : Resolve(quality.weenieDesc?.name),
-                Level = Stat(0x12E, 1), Maximum = Stat(0x100, 100), StoreTemplate = storeTemplate
+                Level = Stat(0x12E, 1), Maximum = Stat(0x100, 100), StoreTemplate = storeTemplate, StoreGroup = storeGroup
             };
             actor.SpawnAt = actor.At;
             if (actor.Scale is <= 0 or > 100 || !float.IsFinite(actor.Scale)) actor.Scale = 1;
@@ -694,6 +698,48 @@ internal sealed partial class WorldPopulation
             }
             catch (Exception) { actor.StoreOffers.Clear(); /* An unknown store record is not exposed. */ }
         }
+        // The Legions data's vendors (0.5.4): each keeps a store group (stat 314), a named list of store templates ("Mined Traits":
+        // Crystal, Iron, Silver ...), and a template says which items belong on its shelf, here by naming them. Retail vendors
+        // sold what players had sold to them, so the data holds neither stock nor prices: Kingsland stocks each shelf with the
+        // items it names and asks its own price by the kind of store.
+        var groups = new Dictionary<uint, (string Title, List<StoreOffer> Offers)>();
+        foreach (var actor in population.Actors.Values.Where(actor => actor.IsNpc && actor.StoreGroup != 0))
+        {
+            if (!groups.TryGetValue(actor.StoreGroup, out var group))
+            {
+                group = ("", new List<StoreOffer>());
+                try
+                {
+                    var id = new DataId(actor.StoreGroup);
+                    if (portal.contains(id) && WState.Read(portal.readFileBytes(id)) is { Count: > 1 } members)
+                    {
+                        var title = PlainTitle(members.Where(m => m.Text is not null).Select(m => Resolve(m.Text)).FirstOrDefault() ?? "");
+                        var price = StorePrice(title);
+                        var shelves = members.LastOrDefault(m => m.Native is { Length: > 1 })?.Native ?? [];
+                        foreach (var shelf in shelves.Skip(1).Where(shelf => shelf >> 24 == 0x6F && portal.contains(new DataId(shelf))))
+                        {
+                            if (WState.Read(portal.readFileBytes(new DataId(shelf))) is not { Count: > 1 } template) continue;
+                            foreach (var entity in template.Where(m => m.Native is { Length: > 1 } && m.Native.Skip(1).All(e => e >> 24 == 0x47))
+                                         .SelectMany(m => m.Native!.Skip(1)))
+                                if (group.Offers.All(o => o.Definition != entity) && population.InstalledItem(portal, entity, Resolve) is { Name.Length: > 0 } item &&
+                                    !item.Name.Contains("template", StringComparison.OrdinalIgnoreCase))
+                                    group.Offers.Add(new StoreOffer(entity, price, item.Name));
+                        }
+                        group = (title, group.Offers.OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList());
+                    }
+                }
+                catch (Exception) { group = ("", new List<StoreOffer>()); /* An unknown store record is not exposed. */ }
+                groups[actor.StoreGroup] = group;
+            }
+            actor.StoreTitle = group.Title;
+            if (actor.StoreOffers.Count > 0 || group.Offers.Count == 0) continue;
+            actor.StoreOffers.AddRange(group.Offers);
+            merchantOffers += group.Offers.Count;
+        }
+        if (groups.Count > 0)
+            Log.Info($"Legions stores: {population.Actors.Values.Count(a => a.StoreGroup != 0)} placed vendors keep {groups.Count} store groups from the installed data " +
+                $"({string.Join(", ", groups.Values.Where(g => g.Title.Length > 0).GroupBy(g => g.Title).Select(g => $"{g.Key} {g.Max(x => x.Offers.Count)}"))}: items named by the data; " +
+                "weapon, armour and shield stores name kinds and levels, stocked by NPC life). Prices are Kingsland's.");
         Log.Info($"Population: {population.Actors.Count} compatible placements ({population.Actors.Values.Count(a => a.IsCreature)} creatures, {population.Actors.Values.Count(a => a.IsNpc)} NPCs, {population.Actors.Values.Count(a => a.IsPortal)} portals); {skipped} incompatible rows skipped; " +
                  $"{captured.Count(population.Actors.ContainsKey)} NPC placements from the captures ({population.Actors.Values.Count(a => a.IsNpc && a.Description.Length > 0)} NPCs with their own text); " +
                  $"{ownLooks.Count(population.Actors.ContainsKey)} drawn with their own installed look because the capture's model is not in this game's data.");
@@ -763,7 +809,8 @@ internal sealed partial class WorldPopulation
         var retail = population.RetailQuests;
         Log.Info($"Retail quests: {retail.Count} of Asheron's Call 2's own quests in the installed data ({retail.Count(q => q.Kind == RetailQuestKind.Hunt)} hunts, " +
                  $"{retail.Count(q => q.Kind == RetailQuestKind.Boss)} bosses to slay, {retail.Count(q => q.Kind == RetailQuestKind.Shard)} shards, " +
-                 $"{retail.Count(q => q.Kind == RetailQuestKind.Unknown)} whose journal text this data lacks); {retail.Sum(q => q.Phases)} journal lines.");
+                 $"{retail.Count(q => q.Kind == RetailQuestKind.Unknown && q.Journal.Any(j => j.Length > 0))} whose journal asks for something Kingsland has no rule for, " +
+                 $"{retail.Count(q => q.Journal.All(j => j.Length == 0))} whose journal text this data lacks); {retail.Sum(q => q.Phases)} journal lines.");
         population.Animations = AnimationCatalog.Load(portal, population.Actors.Values.Select(a => a.Visual)
             .Concat(new uint[] { 0x1F000023, 0x1F000024, 0x1F000025, 0x1F000079, 0x1F000026, 0x1F00007A }));
         population.Surfaces.Freeze(population.Actors.Values.SelectMany(a => a.Destination is { } d ? new[] { a.At, d } : new[] { a.At }));
@@ -841,6 +888,23 @@ internal sealed partial class WorldPopulation
                 Log.Info($"Item: {t.Name} | 0x{t.Entity:X8} | icon 0x{t.Icon:X8} | mask 0x{t.Mask:X} | implement 0x{t.Implement:X} | by {(t.UsableBy.Length == 0 ? "anyone" : string.Join("/", t.UsableBy))} | worn {(t.Worn is { Count: > 0 } w ? Apparel.Wearers(w) + " [" + string.Join(",", w.Keys.Select(k => $"{k:X}")) + "]" : "-")}");
         return population;
     }
+
+    /// <summary>A name from the data without the game's grammar marker: "Test Storekeeper[e]" is "Test Storekeeper".</summary>
+    internal static string PlainTitle(string text)
+    {
+        var bracket = text.IndexOf('[');
+        return (bracket > 0 ? text[..bracket] : text).Trim();
+    }
+
+    /// <summary>Kingsland's price for a shelf of a Legions store group, by the group's name (the data has none).</summary>
+    internal static double StorePrice(string title) => title switch
+    {
+        "Butchered Traits" or "Mined Traits" => 5,
+        "Refined Traits" => 15,
+        "Creature Trophies" => 20,
+        "Harvesting Tools" or "Crafting Tools" => 30,
+        _ => 60,
+    };
 
     /// <summary>
     /// One installed item definition (a quest's ingredient, such as Shear Beetle Flesh) as an item template, so a corpse can hold it and a pack show it

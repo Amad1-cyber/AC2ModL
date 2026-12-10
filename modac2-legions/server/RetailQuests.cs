@@ -72,6 +72,13 @@ internal static class RetailQuests
             return (RetailQuestKind.Hunt, Singular(kill.Groups["who"].Value.Trim()), uint.Parse(kill.Groups["n"].Value), "");
         if (Regex.Match(journal, @"Slay the (?<who>[^.\n]+?)(?: in the (?<where>[^.\n]+?))?\.") is { Success: true } slay)
             return (RetailQuestKind.Boss, slay.Groups["who"].Value.Trim(), 1, slay.Groups["where"].Value.Trim());
+        // The Legions data's single kills, each one creature by name: "Descend into the depths of the New Arwic Mines and kill the
+        // Drudge Taskmaster.", "Kill the Alpha Lasher.", "Find and slay a maturing Olthoi Drone.", "Kill a Sanguine Bloodstone and
+        // get a Bloodstone Fragment from it." They are hunts of one, offered where the world places the creature.
+        if (Regex.Match(journal, @"Descend (?:in)?to the depths of (?:the )?(?<where>[^.\n]+?) and (?:kill|slay) (?:the |an? )?(?<who>[^.\n]+?)\.") is { Success: true } descend)
+            return (RetailQuestKind.Hunt, descend.Groups["who"].Value.Trim(), 1, descend.Groups["where"].Value.Trim());
+        if (Regex.Match(journal, @"^\s*(?:Kill|Find and slay|Slay) (?:the |an? )(?:maturing )?(?<who>[A-Z][^.,\n]+?)(?: and [a-z][^.\n]*)?\.") is { Success: true } one)
+            return (RetailQuestKind.Hunt, one.Groups["who"].Value.Trim(), 1, "");
         if (Regex.Match(journal + " " + title, @"(?:Use the )?(?<what>[A-Z][\w' ]+? Shard)") is { Success: true } shard)
             return (RetailQuestKind.Shard, shard.Groups["what"].Value.Trim(), 1, "");
         return (RetailQuestKind.Unknown, "", 0, "");

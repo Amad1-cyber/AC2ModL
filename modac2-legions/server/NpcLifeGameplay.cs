@@ -77,6 +77,26 @@ internal sealed partial class GameServer
             }
         }
 
+        // The Legions data's weapon, armour and shield stores name kinds and levels rather than items (WorldPopulation, "Legions
+        // stores"): their vendors carry what the installed data can show of that kind, as the authored shops do.
+        var legionsShops = 0;
+        foreach (var vendor in npcs.Where(n => n.StoreTitle.Length > 0 && n.StoreOffers.Count == 0))
+        {
+            var spec = vendor.StoreTitle switch
+            {
+                "Human Armor" => "wearables:human", "Lugian Armor" => "wearables:lugian", "Tumerok Armor" => "wearables:tumerok",
+                "Melee Weapons" or "Missile Weapons" or "Magic Weapons" => "weapons",
+                _ => "",
+            };
+            if (spec.Length == 0) continue;
+            var stock = Stock(spec).GroupBy(o => o.Definition).Select(g => g.First()).OrderBy(o => o.Name).ToList();
+            if (stock.Count == 0) continue;
+            vendor.StoreOffers.AddRange(stock);
+            offers += stock.Count;
+            legionsShops++;
+        }
+        if (legionsShops > 0) Log.Info($"NPC life: {legionsShops} Legions weapon and armour vendors stocked with what the installed data can show of their kind.");
+
         // What a person says it does, for examining it.
         foreach (var npc in npcs.Where(n => n.RebuiltNpc && n.NpcRole != "point"))
         {

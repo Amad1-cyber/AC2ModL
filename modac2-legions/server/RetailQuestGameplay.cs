@@ -81,7 +81,7 @@ internal sealed partial class GameServer
             }
         }
         Log.Info($"Retail quests in play: {hunts} hunts, {bosses} bosses and {shards} shards from the installed data, each offered by the townsperson " +
-                 $"living nearest its creatures or vault; {population.RetailQuests.Count(q => q.Kind == RetailQuestKind.Unknown)} without journal text and " +
+                 $"living nearest its creatures or vault; {population.RetailQuests.Count(q => q.Kind == RetailQuestKind.Unknown)} without journal text or a rule for it and " +
                  $"{unplaced.Count} whose creatures or vault this world lacks are not offered{(unplaced.Count > 0 ? $" ({string.Join(", ", unplaced.Take(6))})" : "")}" +
                  $"{(standIns.Count > 0 ? $"; {standIns.Count} hunt(s) with a stand-in kin ({string.Join("; ", standIns)})" : "")}.");
     }
