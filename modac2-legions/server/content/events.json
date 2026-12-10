@@ -1,0 +1,38 @@
+{
+  "about": "Kingsland's own world events and storyline (MOD-AC2S). The 2002 game files have none, so everything here is written for Kingsland and can be changed by the host. Times are in minutes. Add a chapter for each month: the one whose 'starts' date (yyyy-mm-dd) is the latest that has arrived is announced to every player as they enter the world, and by @news.",
+  "towns": [
+    { "name": "Arwic", "cell": "0x75B90031", "x": 131.13, "y": 13.54, "z": 126.6 },
+    { "name": "the Lugian halls", "cell": "0x58740039", "x": 147.74, "y": 15.13, "z": 161.75 }
+  ],
+  "raids": {
+    "everyMinutes": 120,
+    "firstAfterMinutes": 15,
+    "lastsMinutes": 20,
+    "raiders": 5,
+    "nearbyMetres": 600,
+    "approachFromMetres": 40,
+    "approachToMetres": 140,
+    "gatherSeconds": 3
+  },
+  "bosses": {
+    "everyMinutes": 120,
+    "firstAfterMinutes": 75,
+    "lastsMinutes": 30,
+    "withinMetres": 2000,
+    "health": 5,
+    "damage": 2,
+    "levels": 5,
+    "experience": 5,
+    "scale": 1.5,
+    "roamMetres": 60,
+    "roamSeconds": 20,
+    "title": "Dread"
+  },
+  "chapters": [
+    {
+      "starts": "2026-11-28",
+      "title": "The Hollow Crowns",
+      "text": "The kings have fallen and their crowns lie hollow. In the quiet that followed, the beasts of Dereth grow bold: raiders gather against Arwic and the Lugian halls, and something larger has been seen walking the wilds. The kingdom stones still speak to anyone who will listen, and the old Arwic Mines are stirring. Bind at a lifestone, keep your blade sharp, and hold the towns."
+    }
+  ]
+}

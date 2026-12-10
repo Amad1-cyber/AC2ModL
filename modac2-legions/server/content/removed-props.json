@@ -1,0 +1,11 @@
+{
+  "note": "Props the world leaves out of an area (1 December 2026, your \"fix Cragstone: remove all unwanted props such as teaching stones, turmoils, barrels, mine matters, from the area, from the game\"; 3 December 2026, your \"remove all junk items from the Cragstone props\": the whole town, twelve landblocks, and the hearts, rings, talisman and fork left lying on its ground). Each area names its outdoor landblocks and the kinds of object taken out of them at start-up; people, portals, forges, obelisks and everything else stay.",
+  "areas": [
+    {
+      "name": "Cragstone",
+      "landblocks": ["0x6EA7", "0x6EA8", "0x6EA9", "0x6EAA", "0x6FA7", "0x6FA8", "0x6FA9", "0x6FAA", "0x70A7", "0x70A8", "0x70A9", "0x70AA"],
+      "remove": ["Teaching Stone", "Altar of Turmoil", "Altar of Order", "Barrel", "Celestial Matter Mine", "Energy Lattice Mine", "Dark Metal Mine",
+                 "Living Tyrant Heart", "Gold Ring", "Blessed Talisman", "War Fork"]
+    }
+  ]
+}

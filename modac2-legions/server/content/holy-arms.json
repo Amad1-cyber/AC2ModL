@@ -1,0 +1,72 @@
+{
+  "_about": "Kingsland's armsmongers (0.4.69): Moken at the Tumerok starting hall and Azeen at the Lugian halls sell installed weapons in Kingsland-authored holy or unholy variants, bonded to the buyer. New characters receive an installed retail starter weapon directly; these vendor variants are not used as starter gear.",
+  "vendors": [
+    "Moken",
+    "Azeen"
+  ],
+  "price": 5,
+  "holy": "{weapon}, blessed at Arwic's shrine. It is attuned to the hand that bought it and goes to no other.",
+  "unholy": "{weapon}, cursed in the dark below Arwic. It is attuned to the hand that bought it and goes to no other.",
+  "weapons": [
+    {
+      "entity": "0x470007ED",
+      "kind": "bow (Humans)"
+    },
+    {
+      "entity": "0x47000EEF",
+      "kind": "bow (Humans)"
+    },
+    {
+      "entity": "0x47000EF1",
+      "kind": "bow (Humans)"
+    },
+    {
+      "entity": "0x47000807",
+      "kind": "thrown (Lugians)"
+    },
+    {
+      "entity": "0x470007F6",
+      "kind": "javelin (Tumeroks)"
+    },
+    {
+      "entity": "0x47001262",
+      "kind": "dagger"
+    },
+    {
+      "entity": "0x4700124E",
+      "kind": "dagger"
+    },
+    {
+      "entity": "0x470007EE",
+      "kind": "sword"
+    },
+    {
+      "entity": "0x47000809",
+      "kind": "sword"
+    },
+    {
+      "entity": "0x470007F5",
+      "kind": "sword"
+    },
+    {
+      "entity": "0x47000F1B",
+      "kind": "sword"
+    },
+    {
+      "entity": "0x470007E0",
+      "kind": "staff (Humans, Lugians)"
+    },
+    {
+      "entity": "0x47000F0B",
+      "kind": "staff (Humans, Lugians)"
+    },
+    {
+      "entity": "0x47000808",
+      "kind": "scepter (Humans, Lugians)"
+    },
+    {
+      "entity": "0x470007F7",
+      "kind": "drum (Tumeroks)"
+    }
+  ]
+}

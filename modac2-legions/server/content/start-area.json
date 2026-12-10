@@ -1,0 +1,7 @@
+{
+  "_about": "The Arwic start area (0.4.94, 2 December 2026; server/StartArea.cs). Your \"remove the life stone from the Arwic area below by the first spawn, also remove those objects of forges and acid type objects at the start area\" and \"remove these forges and springs\": the area round where every new Human arrives is left clear of Kingsland's own crafting objects. 'metres' is how far it reaches from the first spawn; 'craftingHall' builds the Crafting Hall of Arwic (four Hall Forges, with the Acid Spring and the Lumber Camp by them), 'communalForges' the Communal Forge beside each vendor inside the area. 'removePeople' names residents of the start area who are taken out (your \"remove the army and the tumerok\", answered \"remove the unnamed crowd too\": the Gurog High Shaman, the Chief Mudlurk and residents with nothing to give; only those within 'metres' of the first spawn). The forges beside vendors in other towns and mining stones beside wilderness camps are not touched. Setting MODAC2_START_AREA_OBJECTS=1 builds the crafting objects for tests.",
+  "metres": 160,
+  "craftingHall": false,
+  "communalForges": false,
+  "removePeople": ["Gurog High Shaman", "Chief Mudlurk", "Master", "Foreman", "Red", "Vendor 20", "Master of the Gauntlet", "Eshivon Ugim", "Naokim", "Theoter", "Hoshino Kei", "Lataua", "Tiamary Graziel"]
+}

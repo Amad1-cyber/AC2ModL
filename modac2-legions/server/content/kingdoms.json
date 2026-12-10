@@ -1,0 +1,30 @@
+{
+  "about": "Kingsland's kingdoms (0.4.75, KingdomGameplay.cs): Kingdom Points (KP) earned within the kingdom one has pledged to, and the 2002 game's own 45 kingdom skills (15 a kingdom; they cannot be raised by experience) unlocked by them. 'points': KP for a creature defeated (its level divided by 'killLevelDivisor', at least 1), a quest handed in, a territory taken (each member online), every 10 minutes a territory is held (each member online, per territory), and an enemy kingdom's member slain in a conflict zone. Each kingdom keeps its own KP: renouncing keeps them for a return, but its skills go. 'shrineLevel': a kingdom's shrines (its Kingdom Stones, the shrines of Prosper Marches and the forts' stones) grant the skills earned to its members of this level and more (10 again since 2 December 2026, as the 2002 game has it: \"You must be at least level N to join a Kingdom\"; 0 asked no level of anyone, which was the setting from 1 December 2026: not at the stones, the shrines or the forts; the level is asked to pledge, to be granted the skills and to take or hold a territory). 'ladders': each kingdom's skills by the KP that unlock them. 'shrineSites': the kingdom and map coordinates for each shrine, beside the named Three Doctrines stones in quest-places.json. Positive north/east means N/E. Keep existing sites in order to retain their placement IDs. Restart the server after a change.",
+  "shrineLevel": 10,
+  "shrineSites": [
+    { "kingdom": "Shadow", "north": 9.0, "east": 15.7 },
+    { "kingdom": "Dominion", "north": 7.8, "east": 18.84 },
+    { "kingdom": "Order of Dereth", "north": 7.8, "east": 12.54 }
+  ],
+  "points": { "killLevelDivisor": 5, "quest": 10, "claim": 150, "hold": 10, "kingdomKill": 40 },
+  "ladders": {
+    "Order of Dereth": [
+      { "skill": "Sigil", "kp": 250 }, { "skill": "Ire", "kp": 400 }, { "skill": "Channel", "kp": 600 }, { "skill": "Anger", "kp": 800 },
+      { "skill": "Pacify", "kp": 1000 }, { "skill": "Impede Portal", "kp": 1200 }, { "skill": "Awe", "kp": 1500 }, { "skill": "Refresh", "kp": 1650 },
+      { "skill": "Call", "kp": 2000 }, { "skill": "Wrath", "kp": 2500 }, { "skill": "Lend Power", "kp": 3000 }, { "skill": "Blessings of the Empyrean", "kp": 3500 },
+      { "skill": "Conversion", "kp": 4000 }, { "skill": "Envoy", "kp": 5000 }, { "skill": "Emissary", "kp": 6500 }
+    ],
+    "Dominion": [
+      { "skill": "Conduct", "kp": 250 }, { "skill": "Parallax", "kp": 400 }, { "skill": "Singularity", "kp": 600 }, { "skill": "Dimensional Rift", "kp": 800 },
+      { "skill": "Silence", "kp": 1000 }, { "skill": "Cease Portal", "kp": 1200 }, { "skill": "Timidity", "kp": 1500 }, { "skill": "Restoration", "kp": 1650 },
+      { "skill": "Rift", "kp": 2000 }, { "skill": "Apocalypse", "kp": 2500 }, { "skill": "Dominance", "kp": 3000 }, { "skill": "Banish", "kp": 3500 },
+      { "skill": "Invulnerability", "kp": 4000 }, { "skill": "Servitor", "kp": 5000 }, { "skill": "Summit", "kp": 6500 }
+    ],
+    "Shadow": [
+      { "skill": "Penumbra", "kp": 250 }, { "skill": "Eclipse", "kp": 400 }, { "skill": "Polarity Shift", "kp": 600 }, { "skill": "Caligation", "kp": 800 },
+      { "skill": "Clouded Eyes", "kp": 1000 }, { "skill": "Halt Portal", "kp": 1200 }, { "skill": "Fear", "kp": 1500 }, { "skill": "Reconstitute", "kp": 1650 },
+      { "skill": "Oubliette", "kp": 2000 }, { "skill": "Armageddon", "kp": 2500 }, { "skill": "Dark Blessing", "kp": 3000 }, { "skill": "Entropy", "kp": 3500 },
+      { "skill": "Vengeance", "kp": 4000 }, { "skill": "Thrall", "kp": 5000 }, { "skill": "Shadow Army", "kp": 6500 }
+    ]
+  }
+}

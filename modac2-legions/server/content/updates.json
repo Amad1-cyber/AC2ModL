@@ -1,0 +1,104 @@
+{
+  "about": "Kingsland's live world (MOD-AC2S): content updates, one a month, written for Kingsland and edited by the host (the 2002 game files hold none of Turbine's live updates). Every update whose 'starts' date (yyyy-mm-dd) has come applies; add one each month. Each can bring: creatures (a camp of a kind this world has, 'count' of them 'metres' toward a compass direction from a place, spread over 'spread' metres); dungeons (an empty dungeon landblock of the 2002 data given creatures, with a portal in the portal halls; it must hold nothing yet; 'warden' names the kind that is its warden, else its strongest creature is); quests (from a person already placed, 'giver'. 'type' hunt: defeat 'goal' of 'kind'; escort: the giver walks with the player to the place 'to', within 'metres'; collect: bring 'goal' of the quest item 'item', which corpses of 'kind' hold for whoever is on the quest, 'chance' a kill; warden: defeat the warden of the dungeon 'dungeon'. Reward: 'xpPercent' of a level's experience, and the item 'reward' if given. 'repeatMinutes' before it can be taken again (0: at once); 'chapter': offered from that storyline chapter on; 'kingdom': only for members of that kingdom, or of any ('any'); 'after': the title of a quest to finish first); equipment (an item definition the 2002 data can draw, sold by 'vendor' for 'price' gold, or carried in the loot of 'loot' with 'weight' against its other loot); clear (the creatures of 'kind', or above 'aboveLevel', within 'metres' of a place are gone); balance (players' and creatures' damage, experience, and skills by name: multipliers; the latest update's values hold); community (events with a start and an end, 'yyyy-mm-dd hh:mm' local time: 'experience' and 'loot' multipliers while on, 'boss' to have a roaming boss walk near a place, 'text' told to everyone); objectives (goals all Kingsland works on together: 'goal' of 'kind' defeated by anyone, counted across restarts in world-objectives.json beside the saves; then 'experience' times the experience for 'hours', and a new round after 'repeatDays', 0 for never). Places, cells and coordinates are those of the world (cell in hex, x and y metres within its landblock). people (a townsperson brought to a place: 'name', 'near', 'metres', 'toward', 'species', 'sex', 'text'); a camp's 'level' sets its creatures' level (their health, damage and experience in proportion); a quest's reward can be its own piece ('rewardName', 'rewardText', 'rewardArmour', 'rewardXpBonus' percent while worn) and a quest can be given 'once'. New camps, dungeons, people and clearings appear when the world starts; quests, equipment, balancing and events at once.",
+  "places": [
+    { "name": "Arwic", "cell": "0x75B90031", "x": 131.13, "y": 13.54, "z": 126.6 },
+    { "name": "the Lugian halls", "cell": "0x58740039", "x": 147.74, "y": 15.13, "z": 161.75 },
+    { "name": "the Tumeroks' starting hall", "cell": "0x03FD0113", "x": -4.17, "y": -27.52, "z": -24.2 },
+    { "name": "the Arwic Explorer's slope", "cell": "0x75B90026", "x": 93.98, "y": 115.45, "z": 123.04 },
+    { "name": "the Cauldron of Tanacha", "cell": "0x99A50015", "x": 40.8, "y": 99.6, "z": 0 }
+  ],
+  "updates": [
+    {
+      "starts": "2026-11-28",
+      "title": "The Hollow Crowns",
+      "chapter": "The Hollow Crowns",
+      "notes": "The towns rally while the crowns lie hollow. A nest of Cutter Beetles has dug in south of Arwic, a fair first fight for new arrivals, and Bold Vermin Pilferers forage east of the Lugian halls. Beneath the old road the Sunken Cellars have opened, where Thornling Rogues and Carrion Shreth nest, and south of Arwic the Hovel, the vermin warren at 36.8N 7.4W, is inhabited again as the game's own guides tell it: Dank Vermin Scamps, Dank Vermin, their Watchers and Gatherers and Vermin Usurpers in every tunnel, each coming back soon after it is slain, and in its depths its warden, the Dank Vermin Filth King, whom the game's own quest Kill the Filthking sends you to slay. Teltawa of Arwic has work for anyone willing, Thorsten Cragstone wants beetle mandibles, the Master of the Hunt wants the Cellars' warden dead, and Maera Torvaeya calls on the kingdoms; Harald the Trader now stocks hard leather boots and studded gauntlets, and the Rogues of the Cellars carry broadswords. Watch for the Double Experience Weekend and the Crown Hunt.",
+      "creatures": [
+        { "kind": "Cutter Beetle", "count": 6, "near": "Arwic", "metres": 75, "toward": "south", "spread": 14 },
+        { "kind": "Bold Vermin Pilferer", "count": 6, "near": "the Lugian halls", "metres": 75, "toward": "east", "spread": 14 },
+        { "kind": "Hamekh Scraven", "count": 4, "near": "the Cauldron of Tanacha", "metres": 35, "toward": "north", "spread": 22 },
+        { "kind": "Eshek, the Barbed One", "as": "Venar Scraven", "count": 1, "level": 12, "health": 755, "near": "the Cauldron of Tanacha", "metres": 85, "toward": "east", "spread": 4 },
+        { "kind": "Venar Scraven", "count": 5, "near": "the Cauldron of Tanacha", "metres": 85, "toward": "east", "spread": 18 },
+        { "kind": "Fierce Sandy Armoredillo", "count": 5, "near": "the Cauldron of Tanacha", "metres": 110, "toward": "south", "spread": 30 },
+        { "kind": "Carrion Shreth", "count": 4, "near": "the Cauldron of Tanacha", "metres": 120, "toward": "west", "spread": 25 },
+        { "kind": "Shear Beetle", "count": 5, "near": "the Cauldron of Tanacha", "metres": 95, "toward": "south-west", "spread": 25 },
+        { "kind": "Elder Reedshark", "count": 4, "near": "the Cauldron of Tanacha", "metres": 130, "toward": "north-east", "spread": 25 },
+        { "kind": "Stripling Reedshark", "count": 3, "near": "the Cauldron of Tanacha", "metres": 130, "toward": "north-east", "spread": 30 },
+        { "kind": "Grutt Muckrooter", "count": 3, "near": "the Cauldron of Tanacha", "metres": 150, "toward": "north-west", "spread": 25 },
+        { "kind": "Seeping Grutt", "count": 3, "near": "the Cauldron of Tanacha", "metres": 150, "toward": "north-west", "spread": 30 },
+        { "kind": "Dustbin Grutt", "count": 3, "near": "the Cauldron of Tanacha", "metres": 160, "toward": "west", "spread": 30 }
+      ],
+      "people": [
+        { "name": "Wenna Thistlebrook", "near": "Arwic", "metres": 6, "toward": "north", "species": "Human", "sex": "female",
+          "text": "Wenna Thistlebrook, a pilgrim bound for the slope beside the Arwic Explorer, waits at the edge of town for someone to walk with. Double-click her to take her there." },
+        { "name": "Moken", "near": "the Tumeroks' starting hall", "metres": 3, "toward": "east", "species": "Tumerok", "sex": "male",
+          "text": "Moken trades arms where new Tumeroks first wake: every kind of weapon, each in a holy and an unholy make, a few coins apiece and attuned to whoever buys it. Double-click him to see them." },
+        { "name": "Azeen", "near": "the Lugian halls", "metres": 8, "toward": "south", "species": "Lugian", "sex": "male",
+          "text": "Azeen trades arms at the Lugian halls, where new Lugians first come: every kind of weapon, each in a holy and an unholy make, a few coins apiece and attuned to whoever buys it. Double-click him to see them." }
+      ],
+      "dungeons": [
+        { "landblock": "0x06FA", "name": "the Sunken Cellars", "creatures": [ { "kind": "Thornling Rogue", "count": 10 }, { "kind": "Carrion Shreth", "count": 5 } ] },
+        { "landblock": "0x76AE", "name": "the Hovel", "warden": "Dank Vermin Filth King",
+          "creatures": [ { "kind": "Dank Vermin Scamp", "count": 8 }, { "kind": "Dank Vermin", "count": 16 }, { "kind": "Dank Vermin Watcher", "count": 6 }, { "kind": "Dank Vermin Gatherer", "count": 3 }, { "kind": "Vermin Usurper", "count": 12 }, { "kind": "Dank Vermin Filth King", "count": 1 } ] }
+      ],
+      "quests": [
+        { "giver": "Teltawa", "title": "Beetles at the Door", "kind": "Cutter Beetle", "goal": 6, "level": 1, "xpPercent": 40, "repeatMinutes": 60,
+          "text": "A nest of Cutter Beetles has dug in about 75 m south of Arwic. Clear six of them before they reach the gate, then come back to me." },
+        { "giver": "Teltawa", "title": "Into the Sunken Cellars", "kind": "Thornling Rogue", "goal": 8, "level": 4, "xpPercent": 60, "repeatMinutes": 120,
+          "text": "The Sunken Cellars have opened under the old road; their portal stands in the portal hall beside the Lugian halls. Thornling Rogues nest down there. Defeat eight and report back." },
+        { "giver": "Thorsten Cragstone", "title": "Mandibles for the Mason", "type": "collect", "kind": "Cutter Beetle", "item": "Cutter Beetle Mandible",
+          "goal": 4, "chance": 0.75, "level": 1, "xpPercent": 50, "repeatMinutes": 90, "reward": "0x47000FD8",
+          "text": "Thorsten Cragstone grinds Cutter Beetle mandibles into the paste he polishes stone with. Bring him four from the beetles dug in south of Arwic; he pays with a pair of hard leather boots." },
+        { "giver": "Shi Kenarea - Master of the Hunt", "title": "The Warden Below", "type": "warden", "dungeon": "the Sunken Cellars", "chapter": 1,
+          "level": 10, "xpPercent": 120, "repeatMinutes": 1440, "reward": "0x47000FD3",
+          "text": "Since the crowns fell hollow, something old rules the Sunken Cellars: an Elder Carrion Shreth, four times the strength of its kin. Go down through its portal in the hall beside the Lugian halls, with friends if you are wise, and end it; the Master of the Hunt pays with studded gauntlets." },
+        { "giver": "Maera Torvaeya", "title": "For the Kingdoms' Peace", "type": "hunt", "kind": "Bold Vermin Pilferer", "kingdom": "any",
+          "goal": 5, "level": 1, "xpPercent": 60, "repeatMinutes": 120,
+          "text": "The kingdoms agree on one thing: the Bold Vermin Pilferers raiding the stores east of the Lugian halls must go. Maera Torvaeya asks those sworn to a kingdom to rout five." },
+        { "giver": "Wenna Thistlebrook", "title": "The Pilgrim's Road", "type": "escort", "to": "the Arwic Explorer's slope", "metres": 8,
+          "level": 1, "xpPercent": 40, "repeatMinutes": 60,
+          "text": "Wenna Thistlebrook is bound for the slope beside the Arwic Explorer, a hundred paces up the road, and will not walk it alone with beetles about. Walk there with her; she keeps a few paces behind you, and waits if you run ahead." }
+      ],
+      "equipment": [
+        { "item": "0x47000FD8", "vendor": "Harald the Trader", "price": 40 },
+        { "item": "0x47000FD3", "vendor": "Harald the Trader", "price": 45 },
+        { "item": "0x47000F1B", "loot": "Thornling Rogue", "weight": 2 }
+      ],
+      "balance": { "playerDamage": 1.0, "creatureDamage": 0.75, "experience": 1.0 },
+      "objectives": [
+        { "title": "The Beetle Tide", "kind": "Cutter Beetle", "goal": 60, "experience": 1.25, "hours": 2, "repeatDays": 7,
+          "text": "Cutter Beetles keep pouring out of the nest south of Arwic. Together Kingsland must defeat sixty; when it does, every kill earns a quarter more experience for two hours, and a week later the tide rises again." }
+      ],
+      "community": [
+        { "title": "Double Experience Weekend", "starts": "2026-12-04 18:00", "ends": "2026-12-06 23:59", "experience": 2,
+          "text": "Every kill in Kingsland is worth twice the experience until Sunday night." },
+        { "title": "The Crown Hunt", "starts": "2026-12-12 20:00", "ends": "2026-12-12 21:30", "loot": 2, "boss": "Arwic",
+          "text": "A crowned beast has been seen near Arwic. Gather, hunt it down, and every corpse in the land yields twice the loot for the evening." }
+      ]
+    },
+    {
+      "starts": "2026-12-28",
+      "title": "Embers in the Deep",
+      "chapter": "Embers in the Deep",
+      "notes": "Fire stirs below. The Ember Vaults have broken open to the portal halls, held by Dank Vermin and Shear Beetles, and Reedshark Runts have come up the river north of Arwic. Flame Bolt burns hotter after the scholars' study of the vaults' embers, and the beasts of Dereth strike a little softer in the winter cold. A Winter Gathering closes the year with more loot and experience.",
+      "creatures": [
+        { "kind": "Reedshark Runt", "count": 6, "near": "Arwic", "metres": 160, "toward": "north", "spread": 16 }
+      ],
+      "dungeons": [
+        { "landblock": "0x07F7", "name": "the Ember Vaults", "creatures": [ { "kind": "Dank Vermin", "count": 8 }, { "kind": "Shear Beetle", "count": 6 } ] }
+      ],
+      "quests": [
+        { "giver": "Teltawa", "title": "Embers in the Deep", "kind": "Shear Beetle", "goal": 6, "level": 7, "xpPercent": 70, "repeatMinutes": 180,
+          "text": "Something burns in the Ember Vaults; their portal stands in the portal hall beside the Lugian halls. The Shear Beetles there carry its embers. Bring down six." }
+      ],
+      "equipment": [
+        { "item": "0x47000FEF", "vendor": "Harald the Trader", "price": 35 }
+      ],
+      "balance": { "playerDamage": 1.0, "creatureDamage": 0.7, "experience": 1.0, "skills": { "Flame Bolt": 1.15 } },
+      "community": [
+        { "title": "Winter Gathering", "starts": "2026-12-31 18:00", "ends": "2027-01-02 23:59", "experience": 1.5, "loot": 2,
+          "text": "Kingsland closes the year together: more experience and twice the loot until the second of January." }
+      ]
+    }
+  ]
+}

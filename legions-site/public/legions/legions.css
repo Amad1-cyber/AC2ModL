@@ -1,0 +1,27 @@
+/* The Legions page's own styles, on top of the site's style.css (the way the AC1 page has its own worldcraft2.css). */
+.restore-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 22px 0 0; }
+.restore-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 20px 16px; }
+.restore-card h3 { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+.restore-card h3 b { color: var(--gold-light); font-weight: 600; font-variant-numeric: tabular-nums; }
+.restore-card .bar { height: 8px; border-radius: 4px; background: var(--field); overflow: hidden; }
+.restore-card .bar > span { display: block; height: 100%; background: var(--gold); }
+.restore-card .needs { margin: 10px 0 0; font-size: 15px; color: var(--silver); }
+.restore-card ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.restore-card li { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; margin: 0; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.restore-card li .mark { color: var(--gold); }
+.restore-card li .pct { color: var(--gold-light); font-variant-numeric: tabular-nums; }
+.restore-card li .why { grid-column: 2 / 4; font-size: 13.5px; color: var(--silver-dim); }
+.tiles .tile-number small { font-size: 0.55em; margin-left: 1px; }
+
+/* The registration form (register.js). */
+.register { display: grid; gap: 8px; max-width: 420px; margin: 22px 0 10px; }
+.register label { color: var(--silver-bright); font-size: 15px; margin-top: 8px; }
+.register input { width: 100%; padding: 11px 12px; background: var(--field); color: var(--silver-bright); border: 1px solid var(--line); border-radius: 6px; font: 17px var(--mono); }
+.register input::placeholder { color: var(--silver-dim); font-family: var(--sans); font-size: 15px; }
+.register input:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 1px; }
+.register .button { justify-self: start; margin-top: 14px; cursor: pointer; }
+.register .button:disabled { opacity: 0.55; cursor: progress; }
+.register .small { margin: 10px 0 0; min-height: 1.6em; }
+#reg-note[data-state="ok"] { color: var(--green); }
+#reg-note[data-state="bad"] { color: var(--ember); }
+#reg-note[data-state="busy"] { color: var(--silver-dim); }

@@ -1,0 +1,619 @@
+{
+ "about": "Dungeons the 2002 data has rooms for but the captures never filled (1 December 2026, your \"update/restore/refresh all enemies (props/items/objects/npc's portals) for the worlds places\"): each gets creatures of kinds the world already has, a portal in the hall, an exit back and its warden's chest like every dungeon. Their names come from the places you listed; the 2002 data names no dungeon, so each name is given by the dungeon's size and the creatures that suit it. Applied to the first content update's dungeons.",
+ "dungeons": [
+  {
+   "landblock": "0x005D",
+   "name": "the Wasp Hive",
+   "creatures": [
+    {
+     "kind": "Red Soldier Wasp",
+     "count": 2
+    },
+    {
+     "kind": "Green Wasp Striker",
+     "count": 2
+    },
+    {
+     "kind": "Green Wasp Scout",
+     "count": 2
+    },
+    {
+     "kind": "Green Soldier Wasp",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "landblock": "0x0101",
+   "name": "the Lasher Caves",
+   "creatures": [
+    {
+     "kind": "Savage Lasher",
+     "count": 3
+    },
+    {
+     "kind": "Brutal Lasher",
+     "count": 3
+    },
+    {
+     "kind": "Relentless Lasher",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "landblock": "0x00FE",
+   "name": "the Crone Laboratories",
+   "creatures": [
+    {
+     "kind": "Grief Crone",
+     "count": 10
+    },
+    {
+     "kind": "Pain Crone",
+     "count": 10
+    },
+    {
+     "kind": "Beldam Crone",
+     "count": 9
+    }
+   ]
+  },
+  {
+   "landblock": "0x01F1",
+   "name": "the Illuminated Drudge Cave",
+   "creatures": [
+    {
+     "kind": "Drudge Cabalist",
+     "count": 12
+    },
+    {
+     "kind": "Scowl Drudge",
+     "count": 12
+    },
+    {
+     "kind": "Drudge Watchman",
+     "count": 11
+    }
+   ]
+  },
+  {
+   "landblock": "0x01FA",
+   "name": "the Drudge Hero Shrine",
+   "creatures": [
+    {
+     "kind": "Drudge Dictator",
+     "count": 15
+    },
+    {
+     "kind": "Drudge Warlord",
+     "count": 15
+    }
+   ]
+  },
+  {
+   "landblock": "0x01FD",
+   "name": "the Underground Drudge City",
+   "creatures": [
+    {
+     "kind": "Cobalt Drudge Prowler",
+     "count": 23
+    },
+    {
+     "kind": "Scowl Drudge",
+     "count": 23
+    },
+    {
+     "kind": "Drudge Watchman",
+     "count": 22
+    },
+    {
+     "kind": "Drudge Dictator",
+     "count": 22
+    }
+   ]
+  },
+  {
+   "landblock": "0x05F9",
+   "name": "the Catacombs of Artefon",
+   "creatures": [
+    {
+     "kind": "Carrion Shreth",
+     "count": 10
+    },
+    {
+     "kind": "Bone Gnawer Shreth",
+     "count": 10
+    }
+   ]
+  },
+  {
+   "landblock": "0x06F7",
+   "name": "the Artefon Deeper Catacombs",
+   "creatures": [
+    {
+     "kind": "Carrion Shreth",
+     "count": 41
+    },
+    {
+     "kind": "Blood Shreth",
+     "count": 41
+    }
+   ]
+  },
+  {
+   "landblock": "0x06FC",
+   "name": "the Artefon Forgotten Catacombs",
+   "creatures": [
+    {
+     "kind": "Blood Shreth",
+     "count": 34
+    },
+    {
+     "kind": "Hunter Shreth",
+     "count": 34
+    }
+   ]
+  },
+  {
+   "landblock": "0x08FD",
+   "name": "the Haunted Cave",
+   "creatures": [
+    {
+     "kind": "Rankle Thornling",
+     "count": 4
+    },
+    {
+     "kind": "Blood Shreth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "landblock": "0x5960",
+   "name": "the Mist Caverns",
+   "creatures": [
+    {
+     "kind": "Mire Phyntos Wasp",
+     "count": 9
+    },
+    {
+     "kind": "Mire Wasp Piercer",
+     "count": 9
+    }
+   ]
+  },
+  {
+   "landblock": "0x07F4",
+   "name": "the Heart of Darkness",
+   "creatures": [
+    {
+     "kind": "Degenerate Mucor",
+     "count": 12
+    },
+    {
+     "kind": "Hunter Shreth",
+     "count": 11
+    },
+    {
+     "kind": "Butcher Shreth",
+     "count": 11
+    }
+   ]
+  },
+  {
+   "landblock": "0x07FB",
+   "name": "the Heart of Darkness Main Dungeon",
+   "creatures": [
+    {
+     "kind": "Butcher Shreth",
+     "count": 30
+    },
+    {
+     "kind": "Savage Shreth",
+     "count": 30
+    },
+    {
+     "kind": "Havoc Shreth",
+     "count": 30
+    }
+   ]
+  },
+  {
+   "landblock": "0x07FA",
+   "name": "the Heart of Darkness East Dungeon",
+   "creatures": [
+    {
+     "kind": "Hunter Shreth",
+     "count": 39
+    },
+    {
+     "kind": "Butcher Shreth",
+     "count": 39
+    }
+   ]
+  },
+  {
+   "landblock": "0x07F5",
+   "name": "the Heart of Darkness South Dungeon",
+   "creatures": [
+    {
+     "kind": "Savage Shreth",
+     "count": 39
+    },
+    {
+     "kind": "Havoc Shreth",
+     "count": 38
+    }
+   ]
+  },
+  {
+   "landblock": "0x07FD",
+   "name": "the Heart of Darkness West Dungeon",
+   "creatures": [
+    {
+     "kind": "Havoc Shreth",
+     "count": 24
+    },
+    {
+     "kind": "Carnage Shreth",
+     "count": 23
+    }
+   ]
+  },
+  {
+   "landblock": "0x07F9",
+   "name": "Inner Darkness",
+   "creatures": [
+    {
+     "kind": "Carnage Shreth",
+     "count": 16
+    },
+    {
+     "kind": "Golossith Gigurath",
+     "count": 15
+    }
+   ]
+  },
+  {
+   "landblock": "0x07F8",
+   "name": "the Zu Tower Dungeon",
+   "creatures": [
+    {
+     "kind": "Onyx Phyntos Wasp",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "landblock": "0x01C9",
+   "name": "the Silent City",
+   "creatures": [
+    {
+     "kind": "Void Tyrant",
+     "count": 44
+    },
+    {
+     "kind": "Crag Tyrant",
+     "count": 43
+    }
+   ]
+  },
+  {
+   "landblock": "0x01DC",
+   "name": "the Mage Academy",
+   "creatures": [
+    {
+     "kind": "Banderling Raver",
+     "count": 42
+    },
+    {
+     "kind": "Banderling Berserker",
+     "count": 42
+    }
+   ]
+  },
+  {
+   "landblock": "0x01D6",
+   "name": "the Golden Age Reliquary",
+   "creatures": [
+    {
+     "kind": "Golossith Gigurath",
+     "count": 35
+    },
+    {
+     "kind": "Migantine Gigurath",
+     "count": 35
+    }
+   ]
+  },
+  {
+   "landblock": "0x01DF",
+   "name": "the Goarata Undercrofts",
+   "creatures": [
+    {
+     "kind": "Hoary Gurog",
+     "count": 34
+    },
+    {
+     "kind": "Dread Gurog",
+     "count": 34
+    }
+   ]
+  },
+  {
+   "landblock": "0x01CF",
+   "name": "the Rustwater Redoubt",
+   "creatures": [
+    {
+     "kind": "Banderling Berserker",
+     "count": 31
+    },
+    {
+     "kind": "Banderling Raver",
+     "count": 31
+    }
+   ]
+  },
+  {
+   "landblock": "0x01CC",
+   "name": "the Yokketh Bell Tower",
+   "creatures": [
+    {
+     "kind": "Gurog Sorcerer",
+     "count": 29
+    },
+    {
+     "kind": "Dire Gurog",
+     "count": 29
+    }
+   ]
+  },
+  {
+   "landblock": "0x01CA",
+   "name": "the Repository of the Three",
+   "creatures": [
+    {
+     "kind": "Behemorn Gigurath",
+     "count": 29
+    },
+    {
+     "kind": "Crag Tyrant",
+     "count": 28
+    }
+   ]
+  },
+  {
+   "landblock": "0x01AC",
+   "name": "the Steam Caverns",
+   "creatures": [
+    {
+     "kind": "Dire Gurog",
+     "count": 26
+    },
+    {
+     "kind": "Hoary Gurog",
+     "count": 25
+    }
+   ]
+  },
+  {
+   "landblock": "0x01D3",
+   "name": "the Ghost Mines",
+   "creatures": [
+    {
+     "kind": "Moarsman Sexton",
+     "count": 20
+    },
+    {
+     "kind": "Dread Gurog",
+     "count": 19
+    }
+   ]
+  },
+  {
+   "landblock": "0x01AF",
+   "name": "the Crystal Caves",
+   "creatures": [
+    {
+     "kind": "Crag Tyrant",
+     "count": 7
+    },
+    {
+     "kind": "Golossith Gigurath",
+     "count": 7
+    }
+   ]
+  },
+  {
+   "landblock": "0x01D4",
+   "name": "the S.H.R.E.T.H. Secret Underground Base",
+   "creatures": [
+    {
+     "kind": "Savage Shreth",
+     "count": 4
+    },
+    {
+     "kind": "Havoc Shreth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "landblock": "0x042D",
+   "name": "the Mucor Mushroom Grotto",
+   "creatures": [
+    {
+     "kind": "Degenerate Mucor",
+     "count": 10
+    },
+    {
+     "kind": "Polluted Mucor",
+     "count": 10
+    },
+    {
+     "kind": "Devolved Mucor",
+     "count": 10
+    }
+   ]
+  },
+  {
+   "landblock": "0x042E",
+   "name": "the Darkenfowl Pens",
+   "creatures": [
+    {
+     "kind": "Darkenfowl Runt",
+     "count": 3
+    },
+    {
+     "kind": "Darkenfowl Stray",
+     "count": 3
+    },
+    {
+     "kind": "Darkenfowl Hen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "landblock": "0x5973",
+   "name": "the Temple of Elemental Light",
+   "creatures": [
+    {
+     "kind": "Tempest Flayer",
+     "count": 4
+    },
+    {
+     "kind": "Wind Flayer",
+     "count": 3
+    },
+    {
+     "kind": "Gurog Gladiator",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "landblock": "0x69B6",
+   "name": "the Underground Tunnels",
+   "creatures": [
+    {
+     "kind": "Sandy Armoredillo",
+     "count": 7
+    },
+    {
+     "kind": "Brave Crawlspace Vermin",
+     "count": 7
+    },
+    {
+     "kind": "Gnawer Shreth",
+     "count": 7
+    }
+   ]
+  },
+  {
+   "landblock": "0x858D",
+   "name": "Silva's Lair Dungeon",
+   "creatures": [
+    {
+     "kind": "Rukh Scraven",
+     "count": 5
+    },
+    {
+     "kind": "Hamekh Scraven",
+     "count": 5
+    },
+    {
+     "kind": "Shimar Scraven",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "landblock": "0x959E",
+   "name": "the Warder Hideout",
+   "creatures": [
+    {
+     "kind": "Sneaky Drudge Robber",
+     "count": 6
+    },
+    {
+     "kind": "Drudge Mystic Mentor",
+     "count": 6
+    },
+    {
+     "kind": "Dank Vermin",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "landblock": "0x99C4",
+   "name": "the Isle of Tears Dungeon",
+   "creatures": [
+    {
+     "kind": "Reedshark Runt",
+     "count": 4
+    },
+    {
+     "kind": "Red Soldier Wasp",
+     "count": 3
+    },
+    {
+     "kind": "Undead Carrion Shreth",
+     "count": 3
+    }
+   ]
+  },
+  {
+   "landblock": "0x9AB5",
+   "name": "Lahry's Garden",
+   "creatures": [
+    {
+     "kind": "Thornling Rogue",
+     "count": 7
+    },
+    {
+     "kind": "Empowered Drudge Outcast",
+     "count": 6
+    },
+    {
+     "kind": "Undead Carrion Shreth",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "landblock": "0xD39D",
+   "name": "the Dank Empyrean Ruins",
+   "creatures": [
+    {
+     "kind": "Drudge Levy",
+     "count": 8
+    },
+    {
+     "kind": "Drudge Conscript",
+     "count": 8
+    },
+    {
+     "kind": "Blighted Mucor",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "landblock": "0xDAAC",
+   "name": "the Crumbled Sanctuary",
+   "creatures": [
+    {
+     "kind": "Broodu Burun",
+     "count": 3
+    },
+    {
+     "kind": "Myrmidon Burun",
+     "count": 3
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+  "about": "Kingsland's dungeon routes. The Lugian portal hall links to the existing dungeon interiors. Local entrances add routes from quest locations on the map, at the given minimum level. Exits lead back to the hall. Names and local routes are keyed by landblock. Hall entrances use the dungeon's typical creature level minus levelMargin, with a minimum of 1.",
+  "levelMargin": 3,
+  "halls": ["the Lugian halls"],
+  "localEntrances": {
+    "0x01E9": { "north": 45.6, "east": -2.6, "level": 1 },
+    "0x7097": { "north": 32.2, "east": -7.1, "level": 7 },
+    "0x99C4": { "north": 26.6, "east": 0.6, "level": 1 },
+    "0x959E": { "north": 20.6, "east": 14.0, "level": 10 },
+    "0x01F1": { "north": 4.1, "east": 16.7, "level": 10 },
+    "0x01F2": { "north": 8.6, "east": 83.3, "level": 25 }
+  },
+  "sealed": {
+    "0x01E9": {
+      "note": "1.0.1: the 2002 game never finishes drawing the New Arwic Mines (RealGameCheck --only mines, 4 December: the portal tunnel without end, at the arrival and at the rooms' own creature spots, while their creatures struck the traveller). Their warden stands in the Arwic Mines (0x7CB9), in the hub room 0x7CB9010D, 120 m in from the mouth.",
+      "message": "The New Arwic Mines have caved in. Their warden has come up into the Arwic Mines, east of Arwic (45.6N, 2.6W): find it inside them.",
+      "warden": { "cell": "0x7CB9010D", "x": 114.1, "y": 105.9, "z": 68.5 }
+    }
+  },
+  "arrivals": [
+    { "landblock": "0x00EC", "cell": "0x00EC0100", "x": 15.7, "y": -0.7, "z": -11.5796, "note": "the Drudge Hideout: the captured portal's spot (-15.5, 0, -6.1) is 6 m over the floor where the game's physics settles a body (-12 in the next room); this is 1.5 m from the first Drudge Keeper, on the floor the real game confirmed (2 December 2026)" }
+  ],
+  "names": {
+    "0x7CB9": "the Arwic Mines",
+    "0x00DE": "the Vermin Nest",
+    "0x00EC": "the Drudge Hideout",
+    "0x7097": "the Cragstone Excavation",
+    "0x66A9": "the Edge Beetle Mound",
+    "0x01C5": "the Tyrants Loft",
+    "0x01D9": "the Banderling Delve",
+    "0x01DA": "the Ossuary",
+    "0x06F8": "the Sclavus Hierophant Temple",
+    "0x06F9": "the Toad Keep",
+    "0x01DD": "the Lair of the Burun Ugruk Shaman",
+    "0x01E1": "the Burun Clutch",
+    "0x01EF": "the Greater Burun Clutch",
+    "0x05FD": "the Mad Crone Haven",
+    "0x01BA": "the Banderling Hold",
+    "0x01C6": "the Lair of the Nexi",
+    "0x01C7": "the Frozen Ravine",
+    "0x01CE": "the Herd Rescue Cave",
+    "0x01D1": "the Heart of Cacophos",
+    "0x01D7": "the Linvak Massif Armory",
+    "0x01E9": "the New Arwic Mines",
+    "0x01EC": "the Shadow Vault",
+    "0x01EE": "the Dark Throne Keep",
+    "0x01F2": "the Temple of Roots",
+    "0x01F4": "the Aun Tanua Fortress",
+    "0xB880": "the Water Temple",
+    "0x98A6": "the Scraven Dungeon"
+  }
+}

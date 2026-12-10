@@ -1,0 +1,14 @@
+{
+  "about": "Kingsland's combat rules that the 2002 game files leave open (they carry no armour values). Armour: each piece worn on the body (head, chest, back, legs, feet, hands) gives the armour of the first word in byName found in its name, else the default; a shield carried in the off hand gives the armour of the first word in shields found in its name. A creature's blow then does damage x 100 / (100 + armour), rounded down, at least 1. Change the numbers freely and restart the server.",
+  "armour": {
+    "default": 3,
+    "byName": [
+      ["plate", 14], ["scale", 12], ["chain", 10], ["mail", 10], ["studded", 8], ["bone", 7], ["carapace", 7],
+      ["leather", 5], ["hide", 5], ["fur", 4], ["robe", 2], ["cloth", 2], ["tunic", 2], ["shirt", 1], ["pants", 1], ["moccasins", 2]
+    ],
+    "shields": [
+      ["fortress", 12], ["grand", 10], ["tower", 10], ["kite", 8], ["steel", 8], ["stone", 8], ["horned", 7],
+      ["shield", 6], ["targe", 5], ["buckler", 4]
+    ]
+  }
+}

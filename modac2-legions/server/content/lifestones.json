@@ -1,0 +1,8 @@
+{
+  "_about": "Lifestones Kingsland adds to the 2002 world (0.4.67, your \"add a lifestone to the Arwic start point for newbies so making that about 3 life stones in the area\"; moved at 0.4.67 and 0.4.74). Each row of 'lifestones' is the world's own lifestone (entity 0x470007DE, model 0x1F00002D), stood on the ground at x, y of its landblock (its cell is worked out from them), turned by 'heading' (0-255); 'movedFrom' is where it stood before, and characters bound there are bound beside it where it stands now. Since 0.4.94 (2 December 2026, your \"remove the life stone from the Arwic area below by the first spawn\") the added lifestone is taken out: 'lifestones' is empty, and every spot in 'removed' (landblock, x, y: where an added lifestone stood, now or before) binds its characters again to the nearest lifestone that is left (the world's own).",
+  "lifestones": [],
+  "removed": [
+    { "name": "Mijeeko's slope", "landblock": "0x75B9", "x": 47.0, "y": 108.0 },
+    { "name": "Mijeeko's slope (where it first stood)", "landblock": "0x75B9", "x": 89.0, "y": 120.4 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+    "app":  "AC2ModL",
+    "version":  "1.6.0",
+    "build":  9,
+    "file":  "AC2ModL.exe",
+    "published":  "2026-12-09",
+    "released":  "9 December 2026",
+    "notes":  [
+                  "New: the launcher now supplies the small library (dsound3d) that the game looks for when it starts its sound, so the game can start its sound on Windows Vista and later, Windows 11 included. Nothing is written to the game\u0027s folder or to Windows.",
+                  "The restoration list is brought up to date: the Skills, Quest, Fellowship and Allegiance windows, the backpack, wearing armour and hats, potions and slayer elixirs are confirmed in the game."
+              ],
+    "url":  "/legions/AC2ModL.exe",
+    "size":  497313,
+    "sha256":  "03648150e695c61c3cf4bf7a0ca290f8a0b1192719f28875e54df6f4b07fb6f5"
+}

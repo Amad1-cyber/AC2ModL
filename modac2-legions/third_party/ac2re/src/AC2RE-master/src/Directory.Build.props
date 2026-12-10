@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- MOD-AC2S: the settings of the tree this copy lives in too (its path map keeps the builder's folders out of the DLLs). -->
+  <PropertyGroup>
+    <ParentBuildProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</ParentBuildProps>
+  </PropertyGroup>
+  <Import Project="$(ParentBuildProps)" Condition="'$(ParentBuildProps)' != '' and Exists('$(ParentBuildProps)')" />
+
+  <PropertyGroup>
+    <BaseOutputPath>build\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>build\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+</Project>

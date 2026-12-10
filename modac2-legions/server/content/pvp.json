@@ -1,0 +1,42 @@
+{
+  "about": "Kingsland's rules for fights between players (MOD-AC2S; the 2002 game has none of its own). 'rule': duels = only duels both players agree to (@duel NAME); kingdoms = besides duels, members of different kingdoms may attack each other inside a conflict zone; free = anyone may attack anyone inside a conflict zone; full = anyone may attack anyone anywhere outside the safe zones. Safe zones: players fight inside them only in agreed duels: 'metres' around a 'town' of events.json. Conflict zones: 'metres' around a point 'distance' metres 'toward' a compass direction from a 'town'; a 'contested' one is taken by a kingdom whose members stand in it, with nobody else's, for 'claimSeconds'; its members online then gain 'claimRewardPercent' of their level's experience span, and everyone hears. A death at another player's hands costs no vitae. Restart the server after a change.",
+  "rule": "kingdoms",
+  "safeZones": [
+    {
+      "town": "Arwic",
+      "metres": 120
+    },
+    {
+      "town": "the Lugian halls",
+      "metres": 120
+    }
+  ],
+  "conflictZones": [
+    {
+      "name": "the Crownless Field",
+      "town": "Arwic",
+      "distance": 450,
+      "toward": "north",
+      "metres": 150,
+      "contested": true
+    },
+    {
+      "name": "the Hallward Steppe",
+      "town": "the Lugian halls",
+      "distance": 450,
+      "toward": "south",
+      "metres": 150,
+      "contested": true
+    },
+    {
+      "name": "the Kingsway Crossing",
+      "town": "Arwic",
+      "distance": 700,
+      "toward": "east",
+      "metres": 150,
+      "contested": true
+    }
+  ],
+  "claimSeconds": 60,
+  "claimRewardPercent": 5
+}

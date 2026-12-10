@@ -1,0 +1,11 @@
+{
+  "about": "Kingsland's creature roles (0.4.47). The 2002 data does not say which creatures fight from a distance, so these are Kingsland's own, chosen by name. A creature whose name contains one of a role's words keeps its distance up to 'range' metres and attacks from there, when it can see its target. Armour stops only 'armour' (a share) of such a blow. 'skill' names the skill whose visual effect the game draws for the spell (0x60: the basic magic bolt). Change freely and restart the server.",
+  "roles": [
+    { "kind": "warlock", "words": ["Warlock"], "range": 18, "armour": 0.5,
+      "hit": "casts a spell at you", "miss": "'s spell misses you", "skill": "0x60", "afflicts": "0x59" },
+    { "kind": "sorcerer", "words": ["Sorcerer"], "range": 18, "armour": 0.5,
+      "hit": "casts a spell at you", "miss": "'s spell misses you", "skill": "0x60", "afflicts": "0x70" },
+    { "kind": "caster", "words": ["Shaman", "Mystic", "Druid"], "range": 18, "armour": 0.5,
+      "hit": "casts a spell at you", "miss": "'s spell misses you", "skill": "0x60" }
+  ]
+}

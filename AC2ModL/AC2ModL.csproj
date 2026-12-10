@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AC2ModL</AssemblyName>
+    <RootNamespace>AC2ModL</RootNamespace>
+    <ApplicationIcon>Assets\ac2modl.ico</ApplicationIcon>
+    <!-- The version is raised by hand for a release; the build count is build.number, raised by publish.ps1 on every publish. -->
+    <Version>1.6.0</Version>
+    <BuildNumber>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\build.number').Trim())</BuildNumber>
+    <AssemblyVersion>$(Version).$(BuildNumber)</AssemblyVersion>
+    <FileVersion>$(Version).$(BuildNumber)</FileVersion>
+    <InformationalVersion>$(Version)+build.$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>AC2ModL</Product>
+    <Description>AC2ModL - Asheron's Call 2: Legions server launcher</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\ac2modl.ico" />
+    <!-- The stand-in for dsound3d.dll that the game needs to start its sound (SoundShim.cs); source in Assets\dsound3d.c.txt. -->
+    <EmbeddedResource Include="Assets\dsound3d.dll" LogicalName="dsound3d.dll" />
+  </ItemGroup>
+
+</Project>

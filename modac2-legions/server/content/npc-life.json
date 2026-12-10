@@ -1,0 +1,135 @@
+{
+  "about": "How Kingsland's NPCs come alive (MOD-AC2S). The 2002 game files have no dialogue, vendors or stock for these people, so everything here is written for Kingsland and can be changed by the host. {player}, {npc} and {town} are filled in. Stock: weapons:Human, weapons:Lugian, weapons:Tumerok, weapons:all, wearables:Human (and the other species, or all), jewelry, or item:0x47000FDC for one item definition. Only items the installed 2002 data can show are ever sold. Prices are in gold, per item.",
+  "greetMetres": 5,
+  "greetAgainMinutes": 10,
+  "greetGapSeconds": 12,
+  "greetings": {
+    "Arwic": [
+      "Well met, {player}. Arwic still stands, crown or no crown.",
+      "Mind the beasts past the walls, {player}. They grow bolder every season.",
+      "Another traveller in Arwic. Bind at the lifestone before you wander, {player}.",
+      "They say the old mines east of town are stirring again. Keep your blade close, {player}."
+    ],
+    "the Lugian halls": [
+      "Stone remembers, {player}. So do the Lugians.",
+      "Welcome to the halls, small one. Tread lightly and speak plainly.",
+      "{player}. The mountain has been restless since the kings fell.",
+      "If you seek strength, {player}, the wilds outside will test it."
+    ],
+    "anywhere": [
+      "Greetings, {player}.",
+      "Safe travels, {player}. These are hard days in Dereth.",
+      "Well met. Few walk this road alone, {player}.",
+      "May your lifestone be near when you need it, {player}."
+    ]
+  },
+  "vendorGreetings": [
+    "Welcome, {player}! Have a look at my wares. Double-click me to trade.",
+    "Coin for goods, goods for coin, {player}. Double-click me to see what I have.",
+    "Ah, a customer. Take your time, {player}; double-click me to browse."
+  ],
+  "shopQuotes": [
+    "Fine goods at fair prices. Look all you like, {player}.",
+    "Coin for goods, goods for coin. That is the oldest law in Dereth.",
+    "Buy what keeps you alive, {player}. Sell what weighs you down.",
+    "Every blade here has a story. Yours begins with a few pyreals.",
+    "Pay what is asked, and I will remember your face kindly.",
+    "Steel does not ask who swings it, {player}. Neither do I."
+  ],
+  "giverGreetings": [
+    "{player}! I could use a capable hand. Double-click me if you are willing.",
+    "You look like someone who can handle trouble, {player}. I have work for you.",
+    "Have you a moment, {player}? There is a task that needs doing."
+  ],
+  "giverNotReady": [
+    "Not yet, {player}. Come back when you are stronger.",
+    "This work is not for you yet, {player}. Return when you have grown."
+  ],
+  "residentLines": [
+    "Since the kings fell, every town looks after itself.",
+    "I keep to the road by day. Things walk the wilds at night.",
+    "The lifestones still answer anyone who binds to them. That much has not changed.",
+    "Raiders come down on the towns now and then. When the call goes out, everyone helps.",
+    "Talk to the traders if you need a better blade. Gold buys what courage cannot.",
+    "The teaching stones still speak, if you have the patience to listen."
+  ],
+  "prices": {
+    "weapon": 40,
+    "wearable": 30,
+    "jewelry": 60
+  },
+  "shops": [
+    {
+      "vendor": "Human Weapon Vendor",
+      "stock": [
+        "weapons:Human"
+      ]
+    },
+    {
+      "vendor": "Lugian Weapon Vendor",
+      "stock": [
+        "weapons:Lugian"
+      ]
+    },
+    {
+      "vendor": "Tumerok Weapon Vendor",
+      "stock": [
+        "weapons:Tumerok"
+      ]
+    },
+    {
+      "vendor": "Empyrean Weapon Vendor",
+      "stock": [
+        "weapons:all"
+      ]
+    },
+    {
+      "vendor": "Sabine the Trader",
+      "stock": [
+        "wearables:Human",
+        "tools"
+      ]
+    },
+    {
+      "vendor": "Harald the Trader",
+      "stock": [
+        "wearables:Human",
+        "jewelry",
+        "tools"
+      ]
+    },
+    {
+      "vendor": "Furs Turfna",
+      "stock": [
+        "wearables:Tumerok"
+      ]
+    },
+    {
+      "vendor": "Morl",
+      "stock": [
+        "wearables:Lugian"
+      ]
+    },
+    {
+      "vendor": "Ivriya",
+      "stock": [
+        "jewelry"
+      ]
+    },
+    {
+      "vendor": "Brisin",
+      "stock": [
+        "wearables:all",
+        "tools"
+      ]
+    },
+    {
+      "vendor": "Song Pyun Vendor",
+      "stock": [
+        "weapons:all",
+        "jewelry",
+        "tools"
+      ]
+    }
+  ]
+}

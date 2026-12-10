@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    Which edition this tree builds (every project below this folder reads it):
+      Mod-AC2 (the default here): Kingsland at www.mod-ac2.net. The launcher hosts the world only there, through this PC's
+              named Cloudflare tunnel, and MOD-AC2S Player joins only there.
+      Open:   GH+ AC2, the open edition for players and developers. Anyone hosts their own world (on the LAN, or online
+              through a temporary Cloudflare address), and the Player joins any host's world link. Build it with
+              dotnet build -p:Edition=Open (the GH+ AC2 repository sets it here as its default).
+  -->
+  <PropertyGroup>
+    <Edition Condition="'$(Edition)' == ''">Mod-AC2</Edition>
+    <DefineConstants Condition="'$(Edition)' == 'Open'">$(DefineConstants);OPEN_EDITION</DefineConstants>
+    <!--
+      Built programs name this folder as /MODAC2/ instead of where it is on this PC: the compiler writes each program's
+      symbol-file path into it (and source paths into the symbols), and a folder under C:\Users\ names the Windows user.
+    -->
+    <!-- Both drive-letter cases (0.4.48): a build started from a "c:\" working folder named the symbols "C:\…", which the
+         case-sensitive map missed, and the user folder leaked into a server build. -->
+    <_ModacRoot>$([MSBuild]::EnsureTrailingSlash('$(MSBuildThisFileDirectory)'))</_ModacRoot>
+    <PathMap>$(_ModacRoot.Substring(0, 1).ToUpperInvariant())$(_ModacRoot.Substring(1))=/MODAC2/,$(_ModacRoot.Substring(0, 1).ToLowerInvariant())$(_ModacRoot.Substring(1))=/MODAC2/</PathMap>
+  </PropertyGroup>
+</Project>

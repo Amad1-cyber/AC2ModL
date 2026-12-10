@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <AssemblyName>MODAC2.WorldCraft</AssemblyName><Version>0.4.37</Version>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+</Project>

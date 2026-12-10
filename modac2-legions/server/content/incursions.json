@@ -1,0 +1,11 @@
+{
+  "everyMinutes": 90,
+  "firstAfterMinutes": 30,
+  "durationMinutes": 20,
+  "intermissionSeconds": 20,
+  "encounters": [
+    { "title": "The Northern Watch", "region": "Arwic's approaches", "species": "Human", "creature": "Cutter Beetle", "leader": "The Chitin Captain", "waves": [3, 4] },
+    { "title": "Raiders at the Halls", "region": "the Lugian halls", "species": "Lugian", "creature": "Bold Vermin Pilferer", "leader": "The Pilferer Warleader", "waves": [3, 4] },
+    { "title": "Thorns at the Refuge", "region": "the Tumerok refuge", "species": "Tumerok", "creature": "Thornling Rogue", "leader": "The Thornling Pathbreaker", "waves": [3, 5] }
+  ]
+}

@@ -1,0 +1,1270 @@
+{
+ "about": "Kingsland's restoration of Asheron's Call 2's own quests that the installed 2002 data names but cannot tell (0.4.75, RestoredQuestGameplay.cs). Each family's 'quests' keep the game's own quest id ('quest': its class) where it has one; the journal text, the tasks and the rewards are Kingsland's, written for this world, because Turbine's quest rules and these quests' journal text are not in the client's data. 'giver' (a family's or a quest's): a placed person or thing by name, or by its identity ('0x...'); without one, the townsperson nearest the family's first creatures or place gives the whole family. 'alsoGiver' (a family's, by name or identity): a second person or monument who gives the rows the family's own giver gives, under the same quest ids (the Obelisk Ancestor Heads give the Obelisk Searches the Explorers give; 0.4.88). Types: 'story' (done when the family's other quests are handed in after it was taken), 'kill' ('goal' of 'kinds'), 'collect' ('goal' of 'item', which corpses of 'kinds' hold with 'chance'), 'visit' (an errand: 'parcel' carried to 'receiver' and given there by a double-click; given once), 'escort' (the giver walks with the player to 'receiver', within 'metres'), 'warden' (defeat the warden of the dungeon named 'dungeon'; without a giver, the townsperson nearest the dungeon's place on the map, else nearest its portal, gives it). 'after': a quest of the family (its 'key' or class) under way first, or done first with 'afterDone'. 'level' (else the creatures' level less 2, or for errands those near the place less 4), 'xpPercent' of a level's experience, 'repeatMinutes', 'once', 'reward' (an item definition '0x...' or name) with 'rewardName', 'rewardText' and 'rewardXpBonus'. 'culling': each starting town's keeper of bounties asks for the commonest creatures of each level band within 'metres', again after 'repeatMinutes'.",
+ "families": [
+  {
+   "family": "Rashan's Revenge",
+   "giver": "Spectre of Rashan Twoblades",
+   "quests": [
+    {
+     "quest": "QuestRashansRevenge",
+     "title": "Rashan's Revenge",
+     "type": "story",
+     "text": "The spectre of Rashan Twoblades, who held these hills against the drudge clans in the days of the Fallen Kings, cannot rest while the seven clans that cut him down still raid them. Break each clan for him: the Cabalists, the Gloom, the Murk, the Mystics, the Prowlers, the Robbers and the Scowls. He will speak to you again when all seven are broken.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x4700119D"
+    },
+    {
+     "quest": "QuestRashanCabalist",
+     "title": "Rashan's Revenge: the Cabalists",
+     "type": "kill",
+     "kinds": [
+      "Drudge Cabalist",
+      "Inferno Drudge Cabalist"
+     ],
+     "goal": 8,
+     "text": "The Cabalists worked the fire that burned Rashan's camp. Defeat 8 Drudge Cabalists of any clan.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanGloom",
+     "title": "Rashan's Revenge: the Gloom",
+     "type": "kill",
+     "kinds": [
+      "Gloom Drudge",
+      "Cobalt Gloom Drudge",
+      "Inferno Gloom Drudge",
+      "Enduring Gloom Drudge"
+     ],
+     "goal": 8,
+     "text": "The Gloom drudges came at Rashan out of the dark. Defeat 8 Gloom Drudges.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanMurk",
+     "title": "Rashan's Revenge: the Murk",
+     "type": "kill",
+     "kinds": [
+      "Murk Drudge",
+      "Cobalt Murk Drudge",
+      "Inferno Murk Drudge"
+     ],
+     "goal": 8,
+     "text": "The Murk drudges held the ford Rashan never crossed. Defeat 8 Murk Drudges.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanMystic",
+     "title": "Rashan's Revenge: the Mystics",
+     "type": "kill",
+     "kinds": [
+      "Drudge Mystic",
+      "Drudge Mystic Mentor",
+      "Drudge Mystic Recruit",
+      "Inferno Drudge Mystic"
+     ],
+     "goal": 8,
+     "text": "The Mystics cursed his blades in the night. Defeat 8 Drudge Mystics.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanProwler",
+     "title": "Rashan's Revenge: the Prowlers",
+     "type": "kill",
+     "kinds": [
+      "Drudge Prowler",
+      "Cobalt Drudge Prowler",
+      "Cobalt Drudge Prowler Spymaster",
+      "Inferno Drudge Prowler"
+     ],
+     "goal": 8,
+     "text": "The Prowlers scouted his camp for the others. Defeat 8 Drudge Prowlers.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanRobber",
+     "title": "Rashan's Revenge: the Robbers",
+     "type": "kill",
+     "kinds": [
+      "Drudge Robber",
+      "Inferno Drudge Robber",
+      "Sneaky Drudge Robber"
+     ],
+     "goal": 8,
+     "text": "The Robbers stripped the dead of his company. Defeat 8 Drudge Robbers.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    },
+    {
+     "quest": "QuestRashanScowl",
+     "title": "Rashan's Revenge: the Scowls",
+     "type": "kill",
+     "kinds": [
+      "Scowl Drudge",
+      "Cobalt Scowl Drudge",
+      "Inferno Scowl Drudge",
+      "Empowered Scowl Drudge"
+     ],
+     "goal": 8,
+     "text": "The Scowls struck the last blow. Defeat 8 Scowl Drudges.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestRashansRevenge"
+    }
+   ]
+  },
+  {
+   "family": "Lodrog the Forsaken",
+   "giver": "Lodrog the Forsaken",
+   "quests": [
+    {
+     "quest": "QuestLodrogTheForsaken",
+     "title": "Lodrog the Forsaken",
+     "type": "story",
+     "text": "Lodrog carried his legion's standard when the dead rose in its ranks; he alone was left, forsaken, to watch his brothers march on without him. Lay his legion to rest rank by rank: its conscripts, its legionaries and its prefects. Bring him the tokens of each.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Lodrog's Legion Clasp",
+     "rewardText": "The clasp of a legion laid to rest. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestLodrogTheForsakenConscript",
+     "title": "Lodrog: the Conscripts",
+     "type": "collect",
+     "kinds": [
+      "Revenant Conscript"
+     ],
+     "goal": 5,
+     "item": "Conscript's Tarnished Badge",
+     "chance": 0.6,
+     "text": "The youngest of his legion still wear their badges. Bring Lodrog 5 Conscript's Tarnished Badges from Revenant Conscripts.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestLodrogTheForsaken"
+    },
+    {
+     "quest": "QuestLodrogTheForsakenLegionary",
+     "title": "Lodrog: the Legionaries",
+     "type": "collect",
+     "kinds": [
+      "Revenant Legionary"
+     ],
+     "goal": 5,
+     "item": "Legionary's Broken Standard",
+     "chance": 0.6,
+     "text": "His legionaries still carry the standards he could not save. Bring Lodrog 5 Legionary's Broken Standards from Revenant Legionaries.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestLodrogTheForsaken"
+    },
+    {
+     "quest": "QuestLodrogTheForsakenPrefect",
+     "title": "Lodrog: the Prefects",
+     "type": "collect",
+     "kinds": [
+      "Revenant Prefect"
+     ],
+     "goal": 4,
+     "item": "Prefect's Seal Ring",
+     "chance": 0.5,
+     "text": "The prefects gave the order to march into death. Bring Lodrog 4 Prefect's Seal Rings from Revenant Prefects.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestLodrogTheForsaken"
+    }
+   ]
+  },
+  {
+   "family": "Relics of the Golden Age",
+   "giver": "Lodrog the Forsaken",
+   "quests": [
+    {
+     "quest": "QuestRelicsOfGoldenAge",
+     "title": "Relics of the Golden Age",
+     "type": "collect",
+     "kinds": [
+      "Revenant Lictor",
+      "Revenant Praetor"
+     ],
+     "goal": 4,
+     "item": "Golden Age Relic",
+     "chance": 0.4,
+     "text": "The Revenant lictors and praetors still carry the relics of the kings' golden age, plundered from the tombs they once guarded. Bring Lodrog 4 Golden Age Relics, that they may be buried with honour.",
+     "xpPercent": 70,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "Dillo Rustlers",
+   "quests": [
+    {
+     "quest": "QuestDilloRustlers",
+     "title": "Dillo Rustlers",
+     "type": "story",
+     "text": "Banderlings have been rustling the herders' armoredillos and driving them off to the ridges. Hunt down the rustlers, the Ravers and the Thrashers both, and bring back the brand tags of the stolen beasts.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Herder's Brand",
+     "rewardText": "A herder's thanks for the beasts brought home. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestDilloRustlersRaver",
+     "title": "Dillo Rustlers: the Ravers",
+     "type": "collect",
+     "kinds": [
+      "Banderling Raver"
+     ],
+     "goal": 5,
+     "item": "Rustled 'Dillo Brand Tag",
+     "chance": 0.6,
+     "text": "The Banderling Ravers wear the brand tags of the beasts they stole as trophies. Bring back 5 Rustled 'Dillo Brand Tags.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestDilloRustlers"
+    },
+    {
+     "quest": "QuestDilloRustlersThrasher",
+     "title": "Dillo Rustlers: the Thrashers",
+     "type": "collect",
+     "kinds": [
+      "Banderling Thrasher",
+      "Brawling Banderling Thrasher"
+     ],
+     "goal": 5,
+     "item": "Stolen 'Dillo Lead Rope",
+     "chance": 0.6,
+     "text": "The Thrashers drive the stolen herds with the herders' own lead ropes. Bring back 5 Stolen 'Dillo Lead Ropes.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestDilloRustlers"
+    }
+   ]
+  },
+  {
+   "family": "The Sanguine Fang",
+   "giver": "Seskri the Sclavus Scholar",
+   "quests": [
+    {
+     "quest": "QuestSanguineFang",
+     "title": "The Sanguine Fang",
+     "type": "story",
+     "text": "Seskri studies the blood rites of the Sclavus. The Sanguine Fang, a fangchief's relic sealed in blood, was split between the Essa and the Aste broods when their line broke. Bring Seskri what each brood keeps of it.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Sanguine Fang Charm",
+     "rewardText": "A sliver of the Sanguine Fang, given by Seskri. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestSanguineFangEssa",
+     "title": "The Sanguine Fang: the Essa",
+     "type": "collect",
+     "kinds": [
+      "Essa Sclavus",
+      "Essa Sclavus Acolyte",
+      "Essa Sclavus Chamberlain"
+     ],
+     "goal": 5,
+     "item": "Essa Blood Vial",
+     "chance": 0.5,
+     "text": "The Essa keep the Fang's blood in vials at their belts. Bring Seskri 5 Essa Blood Vials.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestSanguineFang"
+    },
+    {
+     "quest": "QuestSanguineFangAste",
+     "title": "The Sanguine Fang: the Aste",
+     "type": "collect",
+     "kinds": [
+      "Aste Sclavus"
+     ],
+     "goal": 6,
+     "item": "Aste Fang Shard",
+     "chance": 0.45,
+     "text": "The Aste broke the Fang itself and shared the shards among their warriors. Bring Seskri 6 Aste Fang Shards.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestSanguineFang"
+    }
+   ]
+  },
+  {
+   "family": "The Great Tree",
+   "quests": [
+    {
+     "quest": "QuestGreatTree",
+     "title": "The Great Tree",
+     "type": "story",
+     "text": "The Deru's Great Tree drew its life through three shrines: of the Root, of the Limb and of the Leaf. Their keepers are long gone. Carry a seedling's blessing to each shrine, so the tree's life may flow again.",
+     "xpPercent": 120,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Deru Seed Pendant",
+     "rewardText": "A seed of the Great Tree, quickened at its three shrines. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "title": "The Great Tree: the Root",
+     "type": "visit",
+     "receiver": "Shrine of the Root",
+     "parcel": "Deru Seedling Blessing (Root)",
+     "text": "Take the blessing to the Shrine of the Root and double-click the shrine.",
+     "after": "QuestGreatTree",
+     "xpPercent": 40,
+     "quest": "QuestGreatTreeRoot"
+    },
+    {
+     "title": "The Great Tree: the Limb",
+     "type": "visit",
+     "receiver": "Shrine of the Limb",
+     "parcel": "Deru Seedling Blessing (Limb)",
+     "text": "Take the blessing to the Shrine of the Limb and double-click the shrine.",
+     "after": "QuestGreatTree",
+     "xpPercent": 40,
+     "quest": "QuestGreatTreeLimb"
+    },
+    {
+     "title": "The Great Tree: the Leaf",
+     "type": "visit",
+     "receiver": "Shrine of the Leaf",
+     "parcel": "Deru Seedling Blessing (Leaf)",
+     "text": "Take the blessing to the Shrine of the Leaf and double-click the shrine.",
+     "after": "QuestGreatTree",
+     "xpPercent": 40,
+     "quest": "QuestGreatTreeLeaf"
+    }
+   ]
+  },
+  {
+   "family": "Obelisk Search (Arwic)",
+   "giver": "Arwic Explorer",
+   "alsoGiver": "0x47000871",
+   "quests": [
+    {
+     "quest": "QuestObeliskSearchArwic",
+     "title": "Obelisk Search: Arwic",
+     "type": "story",
+     "text": "Three obelisks stand in the land about Arwic: of ruby, of sapphire and of emerald, each pointing the way to the next. Take a rubbing of each one's runes in turn, then bring the three back.",
+     "xpPercent": 100,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Arwic Obelisk Rubbing",
+     "rewardText": "The runes of Arwic's three obelisks, rubbed by your hand. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "title": "Obelisk Search: the Ruby Obelisk of Arwic",
+     "type": "visit",
+     "receiver": "0x47000872",
+     "parcel": "Blank Rubbing Parchment",
+     "text": "Find the Ruby Obelisk and double-click it to take its rubbing. It does not stand in the town: take the Arwic Ringway, the portal at the north-east edge of Arwic (45.5N, 7.5W, \"Portal: about 1.5 km east of Arwic\"), to the Northern Arwic Outpost (46.9N, 0.2W). The obelisk stands about 50 metres east of where the portal puts you, and its runes will show you the way to the next.",
+     "after": "QuestObeliskSearchArwic",
+     "xpPercent": 30,
+     "key": "ruby"
+    },
+    {
+     "title": "Obelisk Search: the Sapphire Obelisk of Arwic",
+     "type": "visit",
+     "receiver": "0x47000877",
+     "parcel": "Ruby Obelisk Rubbing",
+     "text": "The Ruby Obelisk's runes point to the Sapphire Obelisk. Find it and double-click it.",
+     "after": "ruby",
+     "xpPercent": 30,
+     "key": "sapphire",
+     "giver": "0x47000872",
+     "afterDone": true
+    },
+    {
+     "title": "Obelisk Search: the Emerald Obelisk of Arwic",
+     "type": "visit",
+     "receiver": "0x4700087B",
+     "parcel": "Sapphire Obelisk Rubbing",
+     "text": "The Sapphire Obelisk's runes point to the Emerald Obelisk. Find it and double-click it, then take the rubbings home.",
+     "after": "sapphire",
+     "xpPercent": 30,
+     "key": "emerald",
+     "giver": "0x47000877",
+     "afterDone": true
+    }
+   ]
+  },
+  {
+   "family": "Obelisk Search (Esper)",
+   "giver": "Esper Explorer",
+   "alsoGiver": "0x4700086A",
+   "quests": [
+    {
+     "quest": "QuestObeliskSearchEsper",
+     "title": "Obelisk Search: Esper",
+     "type": "story",
+     "text": "Three obelisks stand in the land about Esper: of ruby, of sapphire and of emerald, each pointing the way to the next. Take a rubbing of each one's runes in turn, then bring the three back.",
+     "xpPercent": 100,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Esper Obelisk Rubbing",
+     "rewardText": "The runes of Esper's three obelisks, rubbed by your hand. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "title": "Obelisk Search: the Ruby Obelisk of Esper",
+     "type": "visit",
+     "receiver": "0x4700086B",
+     "parcel": "Blank Rubbing Parchment",
+     "text": "Find the Ruby Obelisk and double-click it to take its rubbing. It does not stand in the town: take the Esper Ringway, the portal at the edge of Millstone (45.2N, 14.6W, \"Portal: about 3.8 km west of Arwic\"), to the Northwest Esper Outpost (41.3N, 25.8W), where the obelisk stands. Its runes will show you the way to the next.",
+     "after": "QuestObeliskSearchEsper",
+     "xpPercent": 30,
+     "key": "ruby"
+    },
+    {
+     "title": "Obelisk Search: the Sapphire Obelisk of Esper",
+     "type": "visit",
+     "receiver": "0x47000865",
+     "parcel": "Ruby Obelisk Rubbing",
+     "text": "The Ruby Obelisk's runes point to the Sapphire Obelisk. Find it and double-click it.",
+     "after": "ruby",
+     "xpPercent": 30,
+     "key": "sapphire",
+     "giver": "0x4700086B",
+     "afterDone": true
+    },
+    {
+     "title": "Obelisk Search: the Emerald Obelisk of Esper",
+     "type": "visit",
+     "receiver": "0x47000866",
+     "parcel": "Sapphire Obelisk Rubbing",
+     "text": "The Sapphire Obelisk's runes point to the Emerald Obelisk. Find it and double-click it, then take the rubbings home.",
+     "after": "sapphire",
+     "xpPercent": 30,
+     "key": "emerald",
+     "giver": "0x47000865",
+     "afterDone": true
+    }
+   ]
+  },
+  {
+   "family": "Obelisk Search (Lost Wish)",
+   "giver": "Lost Wish Explorer",
+   "alsoGiver": "0x47000882",
+   "quests": [
+    {
+     "quest": "QuestObeliskSearchLostWish",
+     "title": "Obelisk Search: Lost Wish",
+     "type": "story",
+     "text": "Three obelisks stand in the land about Lost Wish: of ruby, of sapphire and of emerald, each pointing the way to the next. Take a rubbing of each one's runes in turn, then bring the three back.",
+     "xpPercent": 100,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Lost Wish Obelisk Rubbing",
+     "rewardText": "The runes of Lost Wish's three obelisks, rubbed by your hand. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "title": "Obelisk Search: the Ruby Obelisk of Lost Wish",
+     "type": "visit",
+     "receiver": "0x47000881",
+     "parcel": "Blank Rubbing Parchment",
+     "text": "Find the Ruby Obelisk and double-click it to take its rubbing. It does not stand in the town: take the Lost Wish Ringway, the portal at the edge of Kehan (44.2N, 11.3E, \"Portal: about 3.9 km north-east of Arwic\"), to the Northwest Lost Wish Outpost (53.1N, 10.0E), where the obelisk stands. Its runes will show you the way to the next.",
+     "after": "QuestObeliskSearchLostWish",
+     "xpPercent": 30,
+     "key": "ruby"
+    },
+    {
+     "title": "Obelisk Search: the Sapphire Obelisk of Lost Wish",
+     "type": "visit",
+     "receiver": "0x47000893",
+     "parcel": "Ruby Obelisk Rubbing",
+     "text": "The Ruby Obelisk's runes point to the Sapphire Obelisk. Find it and double-click it.",
+     "after": "ruby",
+     "xpPercent": 30,
+     "key": "sapphire",
+     "giver": "0x47000881",
+     "afterDone": true
+    },
+    {
+     "title": "Obelisk Search: the Emerald Obelisk of Lost Wish",
+     "type": "visit",
+     "receiver": "0x4700087C",
+     "parcel": "Sapphire Obelisk Rubbing",
+     "text": "The Sapphire Obelisk's runes point to the Emerald Obelisk. Find it and double-click it, then take the rubbings home.",
+     "after": "sapphire",
+     "xpPercent": 30,
+     "key": "emerald",
+     "giver": "0x47000893",
+     "afterDone": true
+    }
+   ]
+  },
+  {
+   "family": "The Three Doctrines",
+   "giver": "Spirit of Artefun",
+   "quests": [
+    {
+     "quest": "QuestThreeDoctrines",
+     "title": "The Three Doctrines",
+     "type": "story",
+     "text": "Three kingdoms claim Dereth: the Order of Dereth, the Shadow and the Dominion. Before you pledge yourself to one (@pledge beside its stone), hear the doctrine of each at its Kingdom Stone.",
+     "xpPercent": 80,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Doctrine Scroll",
+     "rewardText": "The three doctrines of Dereth's kingdoms, written in your hand. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestThreeDoctrinesOrderOfDereth",
+     "title": "The Three Doctrines: the Order of Dereth",
+     "type": "visit",
+     "receiver": "Order Kingdom Stone",
+     "parcel": "Blank Doctrine Scroll (Order)",
+     "after": "QuestThreeDoctrines",
+     "xpPercent": 30,
+     "once": true,
+     "text": "Read the Order's doctrine at its shrine (7.8N, 12.5E)."
+    },
+    {
+     "title": "The Three Doctrines: the Shadow",
+     "type": "visit",
+     "receiver": "Shadow Kingdom Stone",
+     "parcel": "Blank Doctrine Scroll (Shadow)",
+     "text": "Read the Shadow's doctrine at its shrine (9.0N, 15.7E).",
+     "after": "QuestThreeDoctrines",
+     "xpPercent": 30,
+     "quest": "QuestThreeDoctrinesShadowKingdom"
+    },
+    {
+     "title": "The Three Doctrines: the Dominion",
+     "type": "visit",
+     "receiver": "Dominion Kingdom Stone",
+     "parcel": "Blank Doctrine Scroll (Dominion)",
+     "text": "Read the Dominion's doctrine at its shrine (7.8N, 18.8E).",
+     "after": "QuestThreeDoctrines",
+     "xpPercent": 30,
+     "quest": "QuestThreeDoctrinesDominion"
+    }
+   ]
+  },
+  {
+   "family": "The Moarsman Curse",
+   "quests": [
+    {
+     "quest": "QuestMoarsmanCurse",
+     "title": "The Moarsman Curse",
+     "type": "story",
+     "text": "The Moarsmen say the Burun shamans laid a curse on their marsh that rots its waters. Break the four tribes that keep the curse: the Broodu, the Browerk, the Browerk chiefs and the Ruruk.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Marsh Ward",
+     "rewardText": "A ward against the Burun curse. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestMoarsmanCurseBroodu",
+     "title": "The Moarsman Curse: the Broodu",
+     "type": "collect",
+     "kinds": [
+      "Broodu Burun"
+     ],
+     "goal": 5,
+     "item": "Broodu Curse Fetish",
+     "chance": 0.5,
+     "text": "The Broodu carry the fetishes the curse was bound into. Bring back 5 Broodu Curse Fetishes.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestMoarsmanCurse"
+    },
+    {
+     "quest": "QuestMoarsmanCurseBrowerk",
+     "title": "The Moarsman Curse: the Browerk",
+     "type": "kill",
+     "kinds": [
+      "Browerk Burun",
+      "Browerk Burun Patrol"
+     ],
+     "goal": 10,
+     "text": "The Browerk guard the shamans' paths. Defeat 10 Browerk Buruns.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestMoarsmanCurse"
+    },
+    {
+     "quest": "QuestMoarsmanCurseBrowerkChief",
+     "title": "The Moarsman Curse: the Browerk chiefs",
+     "type": "kill",
+     "kinds": [
+      "Browerk Burun Chief"
+     ],
+     "goal": 3,
+     "text": "With the paths open, strike at the Browerk chiefs who called for the curse. Defeat 3 Browerk Burun Chiefs.",
+     "xpPercent": 60,
+     "repeatMinutes": 1200,
+     "after": "QuestMoarsmanCurseBrowerk",
+     "afterDone": true
+    },
+    {
+     "quest": "QuestMoarsmanCurseRuruk",
+     "title": "The Moarsman Curse: the Ruruk",
+     "type": "collect",
+     "kinds": [
+      "Ruruk Burun"
+     ],
+     "goal": 5,
+     "item": "Ruruk Hex Bone",
+     "chance": 0.5,
+     "text": "The Ruruk shamans cast the curse with hex bones. Bring back 5 Ruruk Hex Bones.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestMoarsmanCurse"
+    }
+   ]
+  },
+  {
+   "family": "Burun Despoilment",
+   "quests": [
+    {
+     "quest": "QuestBurunDespoilment",
+     "title": "Burun Despoilment",
+     "type": "story",
+     "text": "The Buruns draw their strength from three totems they carry into battle: of might, of speed and of fortitude. Despoil them of all three, and their raids will falter.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Despoiler's Totem",
+     "rewardText": "A Burun totem turned to your use. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestBurunDespoilMight",
+     "title": "Burun Despoilment: Might",
+     "type": "collect",
+     "kinds": [
+      "Myrmidon Burun",
+      "Myrmidon Burun Recruit",
+      "Burun Immortal",
+      "Empowered Burun Immortal"
+     ],
+     "goal": 4,
+     "item": "Totem of Might",
+     "chance": 0.4,
+     "text": "The Myrmidons and Immortals carry the Totems of Might. Bring back 4.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestBurunDespoilment"
+    },
+    {
+     "quest": "QuestBurunDespoilSpeed",
+     "title": "Burun Despoilment: Speed",
+     "type": "collect",
+     "kinds": [
+      "Kiree Burun",
+      "Empowered Kiree Burun",
+      "Wicked Kiree Burun"
+     ],
+     "goal": 4,
+     "item": "Totem of Speed",
+     "chance": 0.4,
+     "text": "The Kiree carry the Totems of Speed. Bring back 4.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestBurunDespoilment"
+    },
+    {
+     "quest": "QuestBurunDespoilFortitude",
+     "title": "Burun Despoilment: Fortitude",
+     "type": "collect",
+     "kinds": [
+      "Kreekun Burun",
+      "Reeshan Burun",
+      "Burun Rehir"
+     ],
+     "goal": 4,
+     "item": "Totem of Fortitude",
+     "chance": 0.4,
+     "text": "The Kreekun, Reeshan and Rehir carry the Totems of Fortitude. Bring back 4.",
+     "xpPercent": 55,
+     "repeatMinutes": 1200,
+     "after": "QuestBurunDespoilment"
+    }
+   ]
+  },
+  {
+   "family": "Cleanse the Mound",
+   "quests": [
+    {
+     "quest": "QuestCleanseMound",
+     "title": "Cleanse the Mound",
+     "type": "story",
+     "text": "The Nefane and their Niffis broods have fouled the old burial mound. Cleanse it of all three broods: the Glissna, the Listris and the Opor.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Mound Warden's Token",
+     "rewardText": "Given for the cleansing of the old mound. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestCleanseMoundGlissna",
+     "title": "Cleanse the Mound: the Glissna",
+     "type": "kill",
+     "kinds": [
+      "Glissna Nefane",
+      "Glissna Niffis"
+     ],
+     "goal": 10,
+     "text": "Clear the Glissna brood: defeat 10 Glissna Nefane or Niffis.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestCleanseMound"
+    },
+    {
+     "quest": "QuestCleanseMoundListris",
+     "title": "Cleanse the Mound: the Listris",
+     "type": "kill",
+     "kinds": [
+      "Listris Nefane",
+      "Listris Niffis",
+      "Listris Niffis Podminder"
+     ],
+     "goal": 10,
+     "text": "Clear the Listris brood: defeat 10 Listris Nefane or Niffis.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestCleanseMound"
+    },
+    {
+     "quest": "QuestCleanseMoundOpor",
+     "title": "Cleanse the Mound: the Opor",
+     "type": "kill",
+     "kinds": [
+      "Opor Nefane",
+      "Opor Niffis",
+      "Frenzied Opor Niffis",
+      "Opor Nefane Corruptor"
+     ],
+     "goal": 10,
+     "text": "Clear the Opor brood: defeat 10 Opor Nefane or Niffis.",
+     "xpPercent": 50,
+     "repeatMinutes": 1200,
+     "after": "QuestCleanseMound"
+    }
+   ]
+  },
+  {
+   "family": "The Broth of Tanacha",
+   "quests": [
+    {
+     "quest": "QuestBrothOfTanacha",
+     "title": "Broth of Tanacha",
+     "type": "story",
+     "level": 5,
+     "text": "With the right components, you too can brew a powerful Broth of Tanacha! Gather the broth's components, slaying a different creature for each, and put them all into the Cauldron of Tanacha. Then use the cauldron to brew the broth.",
+     "xpPercent": 150,
+     "repeatMinutes": 1200,
+     "rewardConsumable": "Broth of Tanacha"
+    },
+    {
+     "quest": "QuestBrothBeetle",
+     "title": "The Broth: Shear Beetle Flesh",
+     "type": "collect",
+     "level": 5,
+     "kinds": [
+      "Shear Beetle"
+     ],
+     "goal": 1,
+     "item": "Shear Beetle Flesh",
+     "itemEntity": "0x47000F79",
+     "chance": 0.7,
+     "text": "Slay a Shear Beetle and loot Shear Beetle Flesh. They can be found near Rithwic. Give the flesh to the Cauldron of Tanacha.",
+     "xpPercent": 40,
+     "repeatMinutes": 1200,
+     "after": "QuestBrothOfTanacha"
+    },
+    {
+     "quest": "QuestBrothShreth",
+     "title": "The Broth: Carrion Shreth Blood",
+     "type": "collect",
+     "level": 5,
+     "kinds": [
+      "Carrion Shreth"
+     ],
+     "goal": 1,
+     "item": "Carrion Shreth Blood",
+     "itemEntity": "0x47000F53",
+     "chance": 0.7,
+     "text": "Slay a Carrion Shreth and loot Carrion Shreth Blood. They can be found north-east of Arwic. Give the blood to the Cauldron of Tanacha.",
+     "xpPercent": 40,
+     "repeatMinutes": 1200,
+     "after": "QuestBrothOfTanacha"
+    },
+    {
+     "quest": "QuestBrothReedshark",
+     "title": "The Broth: Reedshark Elder Tendon",
+     "type": "collect",
+     "level": 5,
+     "kinds": [
+      "Elder Reedshark"
+     ],
+     "goal": 1,
+     "item": "Reedshark Elder Tendon",
+     "itemEntity": "0x47000F58",
+     "chance": 0.7,
+     "text": "Slay an Elder Reedshark and loot a Reedshark Elder Tendon. They can be found near Molwirth. Give the tendon to the Cauldron of Tanacha.",
+     "xpPercent": 40,
+     "repeatMinutes": 1200,
+     "after": "QuestBrothOfTanacha"
+    },
+    {
+     "quest": "QuestBrothArmoredillo",
+     "title": "The Broth: Fierce Sandy Armoredillo Scale",
+     "type": "collect",
+     "level": 5,
+     "kinds": [
+      "Fierce Sandy Armoredillo"
+     ],
+     "goal": 1,
+     "item": "Fierce Sandy Armoredillo Scale",
+     "itemEntity": "0x4700109E",
+     "chance": 0.7,
+     "text": "Slay a Fierce Sandy Armoredillo and loot a Fierce Sandy Armoredillo Scale. They roam just south of the Cauldron of Tanacha (29.9N, 20.2E), and near the Cragstone Excavation (32.2N, 7.1W). Give the scale to the Cauldron of Tanacha.",
+     "xpPercent": 40,
+     "repeatMinutes": 1200,
+     "after": "QuestBrothOfTanacha"
+    },
+    {
+     "quest": "QuestBrothScraven",
+     "title": "The Broth: Hamekh Scraven Oil",
+     "type": "collect",
+     "level": 5,
+     "kinds": [
+      "Hamekh Scraven"
+     ],
+     "goal": 1,
+     "item": "Hamekh Scraven Oil",
+     "itemEntity": "0x47000F55",
+     "chance": 0.7,
+     "text": "Slay a Hamekh Scraven and loot Hamekh Scraven Oil. They can be found in the same area as the cauldron. Give the oil to the Cauldron of Tanacha.",
+     "xpPercent": 40,
+     "repeatMinutes": 1200,
+     "after": "QuestBrothOfTanacha"
+    }
+   ],
+   "giver": "Cauldron of Tanacha"
+  },
+  {
+   "family": "The Slavetaker's Head",
+   "giver": "Drudge Heretic",
+   "quests": [
+    {
+     "quest": "QuestSlavetakersHead",
+     "title": "The Slavetaker's Head",
+     "type": "collect",
+     "kinds": [
+      "Burun Slavetaker"
+     ],
+     "goal": 1,
+     "item": "Burun Slavetaker's Head",
+     "chance": 1.0,
+     "text": "Search around the King Toad Idol landmark (2.5N, 17.9E) for a Burun Slavetaker. Bring its head to the Heretic at 0.6N, 18.6E.",
+     "xp": 13000,
+     "reward": "0x470011B8",
+     "repeatMinutes": 4320
+    }
+   ]
+  },
+  {
+   "family": "Blood of Tyrants",
+   "quests": [
+    {
+     "quest": "QuestBloodOfTyrants",
+     "title": "Blood of Tyrants",
+     "type": "collect",
+     "kinds": [
+      "Crag Tyrant",
+      "Celestial Tyrant",
+      "Spindrift Tyrant",
+      "Squall Tyrant",
+      "Astral Tyrant",
+      "Void Tyrant",
+      "Storm Tyrant"
+     ],
+     "goal": 3,
+     "item": "Tyrant's Heartblood",
+     "chance": 0.4,
+     "text": "A tyrant's heartblood can call up a gust tyrant to guard whoever carries it. Bring back 3 vials of Tyrant's Heartblood.",
+     "xpPercent": 80,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "Icefire",
+   "giver": "0x47002894",
+   "quests": [
+    {
+     "quest": "QuestIcefire",
+     "title": "Icefire",
+     "type": "collect",
+     "kinds": [
+      "Tempest Flayer",
+      "Storm Flayer",
+      "Wind Flayer",
+      "Drift Flayer",
+      "Roaring Tempest Flayer"
+     ],
+     "goal": 4,
+     "item": "Icefire Essence",
+     "chance": 0.4,
+     "text": "The Virindi would study the icefire that burns cold in the flayers of the storm. Bring back 4 Icefire Essences.",
+     "xpPercent": 70,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "Darkstone",
+   "quests": [
+    {
+     "quest": "QuestDarkstone",
+     "title": "Darkstone",
+     "type": "collect",
+     "kinds": [
+      "Golossith Gigurath",
+      "Tithanian Gigurath",
+      "Migantine Gigurath",
+      "Behemorn Gigurath"
+     ],
+     "goal": 5,
+     "item": "Darkstone Fragment",
+     "chance": 0.4,
+     "text": "The giguraths grow darkstone in their hides, a stone that drinks the light. Bring back 5 Darkstone Fragments.",
+     "xpPercent": 80,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "The Mist Opal",
+   "giver": "Mist Shrine",
+   "quests": [
+    {
+     "quest": "QuestMistOpal",
+     "title": "The Mist Opal",
+     "type": "collect",
+     "kinds": [
+      "Elder Reedshark",
+      "Veteran Reedshark",
+      "Progenitor Reedshark"
+     ],
+     "goal": 1,
+     "item": "Mist Opal",
+     "chance": 0.25,
+     "text": "The shrine's opal was lost to the river, and the reedsharks swallow what glitters. Bring the Mist Opal back to the shrine.",
+     "xpPercent": 70,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "Eeruk's Loot",
+   "giver": "0x4700355D",
+   "quests": [
+    {
+     "quest": "QuestEeruksLoot",
+     "title": "Eeruk's Loot",
+     "type": "collect",
+     "kinds": [
+      "Bold Vermin Pilferer",
+      "Vermin Pilferer",
+      "Brave Crawlspace Vermin",
+      "Crawlspace Vermin"
+     ],
+     "goal": 5,
+     "item": "Eeruk's Stolen Trinket",
+     "chance": 0.6,
+     "text": "Vermin pilferers carried off old Eeruk's hoard, one trinket at a time. Bring back 5 of Eeruk's Stolen Trinkets.",
+     "xpPercent": 60,
+     "repeatMinutes": 720
+    }
+   ]
+  },
+  {
+   "family": "Mend the Statue",
+   "giver": "Osteth Weapons Golem",
+   "quests": [
+    {
+     "quest": "QuestMendStatue",
+     "title": "Mend the Statue",
+     "type": "collect",
+     "kinds": [
+      "Thornling Worrier",
+      "Thornling Harrower",
+      "Rankle Thornling"
+     ],
+     "goal": 6,
+     "item": "Gnawed Stone Shard",
+     "chance": 0.5,
+     "text": "The golem was carved to guard Osteth's arms; the thornlings have gnawed it to cracks. Bring back 6 Gnawed Stone Shards to mend it.",
+     "xpPercent": 60,
+     "repeatMinutes": 1440
+    }
+   ]
+  },
+  {
+   "family": "The Broken Totem",
+   "giver": "Sachem Mimbu",
+   "quests": [
+    {
+     "quest": "QuestBrokenTotemReturn",
+     "title": "The Broken Totem: its return",
+     "type": "collect",
+     "kinds": [
+      "Feyen Mimbu",
+      "Tolen Mimbu",
+      "Curse Mimbu"
+     ],
+     "goal": 1,
+     "item": "Broken Totem Piece",
+     "chance": 0.35,
+     "text": "A rival tribe broke the Sachem's totem and carried off its head. Bring back the Broken Totem Piece.",
+     "xpPercent": 60,
+     "repeatMinutes": 1440
+    },
+    {
+     "quest": "QuestBrokenTotemProtect",
+     "title": "The Broken Totem: its keeping",
+     "type": "kill",
+     "kinds": [
+      "Feyen Mimbu",
+      "Tolen Mimbu",
+      "Curse Mimbu"
+     ],
+     "goal": 10,
+     "text": "With the totem mended, the raiders will come for it again. Drive off 10 of them.",
+     "xpPercent": 50,
+     "repeatMinutes": 1440,
+     "after": "QuestBrokenTotemReturn",
+     "afterDone": true
+    }
+   ]
+  },
+  {
+   "family": "The Ancient Periapt",
+   "quests": [
+    {
+     "quest": "QuestAncientPeriapt",
+     "title": "The Ancient Periapt",
+     "type": "story",
+     "text": "An ancient periapt, an amulet of the old kings' healers, lost its three stones: an amethyst, a ruby and a topaz. Creatures that hoard such things carry them still.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Ancient Periapt",
+     "rewardText": "The periapt whole again, its three stones set. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "quest": "QuestAncientPeriaptAmethyst",
+     "title": "The Ancient Periapt: the amethyst",
+     "type": "collect",
+     "kinds": [
+      "Grief Crone",
+      "Pain Crone",
+      "Torment Crone",
+      "Sorrow Crone",
+      "Beldam Crone"
+     ],
+     "goal": 1,
+     "item": "Periapt Amethyst",
+     "chance": 0.2,
+     "text": "The crones keep the amethyst among their charms. Bring back the Periapt Amethyst.",
+     "xpPercent": 60,
+     "repeatMinutes": 1200,
+     "after": "QuestAncientPeriapt"
+    },
+    {
+     "quest": "QuestAncientPeriaptRuby",
+     "title": "The Ancient Periapt: the ruby",
+     "type": "collect",
+     "kinds": [
+      "Blood Shreth",
+      "Blood Shreth Impaler"
+     ],
+     "goal": 1,
+     "item": "Periapt Ruby",
+     "chance": 0.2,
+     "text": "A blood shreth swallowed the ruby. Bring back the Periapt Ruby.",
+     "xpPercent": 60,
+     "repeatMinutes": 1200,
+     "after": "QuestAncientPeriapt"
+    },
+    {
+     "quest": "QuestAncientPeriaptTopaz",
+     "title": "The Ancient Periapt: the topaz",
+     "type": "collect",
+     "kinds": [
+      "Marsh Armoredillo",
+      "Bull Marsh Armoredillo"
+     ],
+     "goal": 1,
+     "item": "Periapt Topaz",
+     "chance": 0.2,
+     "text": "A marsh armoredillo carries the topaz in its gizzard. Bring back the Periapt Topaz.",
+     "xpPercent": 60,
+     "repeatMinutes": 1200,
+     "after": "QuestAncientPeriapt"
+    }
+   ]
+  },
+  {
+   "family": "Rytheran's Bane",
+   "giver": "0x47002F35",
+   "quests": [
+    {
+     "quest": "QuestRytheransBane",
+     "title": "Rytheran's Bane",
+     "type": "story",
+     "text": "The Virindi speak of Rytheran, a Gurog rhetor whose words stirred his kin to war; his bane was a seal of the Shadow's making. Have the seal made again, silence the rhetors who speak for him, and claim the Virindi's reward.",
+     "xpPercent": 150,
+     "once": true,
+     "reward": "0x470010D4",
+     "rewardName": "Rytheran's Bane",
+     "rewardText": "The broken seal of Rytheran's bane. Grants 1% extra experience while worn.",
+     "rewardXpBonus": 1
+    },
+    {
+     "title": "Rytheran's Bane: the seal",
+     "type": "visit",
+     "receiver": "Shadow Kingdom Stone",
+     "parcel": "Unmade Ward-Seal",
+     "text": "Take the unmade seal to the Shadow Kingdom Stone in Prosper Marches (9.3N, 15.8E) and double-click the stone to give the seal the Shadow's mark.",
+     "after": "QuestRytheransBane",
+     "xpPercent": 30,
+     "quest": "QuestRytheransBaneSeal"
+    },
+    {
+     "quest": "QuestRytheransBaneRhetor",
+     "title": "Rytheran's Bane: the rhetors",
+     "type": "kill",
+     "kinds": [
+      "Gurog Shaman",
+      "Gurog Sorcerer"
+     ],
+     "goal": 8,
+     "text": "With the seal made, silence Rytheran's rhetors: defeat 8 Gurog Shamans or Sorcerers.",
+     "xpPercent": 60,
+     "repeatMinutes": 1200,
+     "after": "QuestRytheransBaneSeal",
+     "afterDone": true
+    },
+    {
+     "title": "Rytheran's Reward",
+     "type": "visit",
+     "receiver": "0x47002894",
+     "parcel": "Sealed Rhetor's Tongue",
+     "text": "Bring the sealed tongue of Rytheran's last rhetor to the other Virindi Adumbrator beside the Lugian halls, and double-click it to claim your reward.",
+     "after": "QuestRytheransBaneRhetor",
+     "xpPercent": 40,
+     "quest": "QuestRytheransReward",
+     "afterDone": true
+    }
+   ]
+  },
+  {
+   "family": "Kill the Filthking",
+   "quests": [
+    {
+     "quest": "QuestKillVerminFilthKing",
+     "title": "Kill the Filthking",
+     "type": "warden",
+     "dungeon": "the Hovel",
+     "text": "Descend into the depths of the Hovel dungeon and kill the Dank Vermin Filthking. The Dank Vermin Gatherers who forage for him are only his minions; he holds the Hovel's deepest tunnels as their warden, south of Arwic at 36.8N 7.4W, and its portal stands in the portal hall beside the Lugian halls.",
+     "level": 8,
+     "xpPercent": 60,
+     "repeatMinutes": 1200
+    }
+   ]
+  },
+  {
+   "family": "The Shelter",
+   "giver": "0x4700157D",
+   "quests": [
+    { "quest": "QuestRescueHold", "title": "Rescue the Shelter Hold", "type": "kill", "kinds": ["Cutter Beetle", "Bold Vermin Pilferer", "Drudge Outcast"], "goal": 1, "level": 1, "xp": 50, "once": true, "text": "Help secure the approaches to your shelter. Defeat a Cutter Beetle, a Bold Vermin Pilferer or a Drudge Outcast, then report back to a Shelter Guard." }
+   ]
+  },
+  {
+   "family": "Drudge Insurgence",
+   "quests": [
+    { "quest": "QuestFindArwicOverseer", "title": "Find the Arwic Mines Overseer", "type": "visit", "giver": "Arwic Explorer", "receiver": "Arwic Mines Overseer", "parcel": "Arwic Mine Dispatch", "level": 1, "xp": 30, "text": "Bring the mine dispatch to the Overseer southeast of the Arwic Explorer. Speak to the Overseer again for the assignment." },
+    { "quest": "QuestArwicMines", "title": "Arwic Mines and Crafting Quest", "type": "warden", "giver": "Arwic Mines Overseer", "dungeon": "the New Arwic Mines", "after": "QuestFindArwicOverseer", "afterDone": true, "level": 1, "xp": 150, "rewardGlyphs": ["Arwic Glyph"], "repeatMinutes": 1200, "text": "The New Arwic Mines have caved in, and their warden has come up into the Arwic Mines east of town (45.6N, 2.6W). Go into the Arwic Mines, defeat the warden and report to the Overseer to earn an Arwic Glyph." },
+    { "quest": "QuestFindMillerLostWish", "title": "Find the Miller of Kehan", "type": "visit", "giver": "Arwic Mines Overseer", "receiver": "Miller of Kehan", "parcel": "Dispatch for the Miller", "after": "QuestArwicMines", "afterDone": true, "level": 1, "xp": 30, "text": "Take the Overseer's dispatch to the Miller of Kehan (42.5N, 11.2E)." },
+    { "quest": "QuestDrudgeWindmill", "title": "Kehan Windmill Quest", "type": "visit", "giver": "Miller of Kehan", "receiver": "Kehan Windmill Gear", "parcel": "Replacement Windmill Gear", "after": "QuestFindMillerLostWish", "afterDone": true, "level": 1, "xp": 200, "rewardGlyphs": ["Lost Wish Glyph"], "text": "Carry the replacement gear to the windmill repair station north of Kehan (47.0N, 11.5E)." },
+    { "quest": "QuestFindWarderEsper", "title": "Find the Esper Reaches Warder", "type": "visit", "giver": "Miller of Kehan", "receiver": "Esper Warder", "parcel": "Letter of Introduction for Esper", "after": "QuestDrudgeWindmill", "afterDone": true, "level": 1, "xp": 30, "text": "Deliver the Miller's letter to the Esper Warder (37.5N, 19.9W)." },
+    { "quest": "QuestDrudgeCampEsper", "title": "Drudge Outcast Camp Quest", "type": "collect", "giver": "Esper Warder", "kinds": ["Drudge Outcast Cadre"], "item": "Outcast Cadre Bone", "chance": 1, "after": "QuestFindWarderEsper", "afterDone": true, "level": 1, "xp": 320, "rewardGlyphs": ["Esper Glyph"], "repeatMinutes": 1200, "text": "Find the Outcast camp (33.4N, 18.6W). Bring the Esper Warder a bone from a Drudge Outcast Cadre." },
+    { "quest": "QuestFindWarderCragstone", "title": "Find a Warder in Cragstone", "type": "visit", "giver": "Esper Warder", "receiver": "Warder of Cragstone", "parcel": "Esper Warder's Report", "after": "QuestDrudgeCampEsper", "afterDone": true, "level": 3, "xp": 30, "text": "Carry the Esper Warder's camp report to the Warder in Cragstone (32.8N, 12.8W)." },
+    { "quest": "QuestCragstoneExcavation", "title": "Old Cragstone Excavation", "type": "warden", "giver": "Warder of Cragstone", "dungeon": "the Cragstone Excavation", "after": "QuestFindWarderCragstone", "afterDone": true, "level": 7, "xp": 1000, "repeatMinutes": 1200, "text": "Take a fellowship to the excavation entrance (32.2N, 7.1W). Defeat Kingsland's excavation warden and report back to the Warder of Cragstone." },
+    { "quest": "QuestFindWarderCorporal", "title": "Find the Warder Corporal", "type": "visit", "giver": "Warder of Cragstone", "receiver": "Warder Corporal", "parcel": "Cragstone Field Orders", "after": "QuestCragstoneExcavation", "afterDone": true, "level": 1, "xp": 30, "text": "Deliver the field orders to the Warder Corporal at 22.6N, 1.4E." },
+    { "key": "tears-map", "title": "Survey the Isle of Tears Fort", "type": "visit", "giver": "Warder Corporal", "receiver": "Isle of Tears Battle Map", "parcel": "Isle of Tears Survey Orders", "after": "QuestFindWarderCorporal", "afterDone": true, "level": 1, "xp": 50, "text": "Find the battle map at the Isle of Tears fort (26.6N, 0.6E). Then return to the Corporal for the assault." },
+    { "quest": "QuestFortTears", "title": "Isle of Tears Quest", "type": "warden", "giver": "Warder Corporal", "dungeon": "the Isle of Tears Dungeon", "after": "tears-map", "afterDone": true, "level": 1, "xp": 1700, "rewardGlyphs": ["Cobalt Glyph"], "repeatMinutes": 1200, "text": "Bring a fellowship into the tunnel portal beside the fort map and defeat the dungeon warden. Return to the Corporal with your report." },
+    { "quest": "QuestFindWarderMadCrone", "title": "Find the Warder Scout", "type": "visit", "giver": "Warder Corporal", "receiver": "Warder Scout", "parcel": "Corporal's Scout Dispatch", "after": "QuestFortTears", "afterDone": true, "level": 1, "xp": 30, "text": "Take the Corporal's dispatch to the Warder Scout (25.0N, 3.8E)." },
+    { "quest": "QuestWarderScout", "title": "The Warder Scout's Notebook", "type": "collect", "giver": "Warder Scout", "kinds": ["Drudge Slinker Bandit"], "item": "Warder Scout's Notebook", "chance": 1, "after": "QuestFindWarderMadCrone", "afterDone": true, "level": 10, "xp": 800, "rewardGlyphs": ["Mad Crone Glyph", "Prosper Glyph"], "repeatMinutes": 1200, "text": "A Drudge Slinker Bandit near 28.0N, 4.0E has the Scout's notebook. Recover it and return it to the Scout." },
+    { "quest": "QuestSeekWarderCaptain", "title": "Seek the Warder Captain", "type": "visit", "giver": "Warder Scout", "receiver": "Warder Captain", "parcel": "Scout's Intelligence Report", "after": "QuestWarderScout", "afterDone": true, "level": 10, "xp": 2500, "text": "Bring the Scout's findings to the Warder Captain inside the hideout. The entrance is at 20.6N, 14.0E." },
+    { "quest": "QuestDrudgePotionRaid", "title": "Drudge Potion Raid", "type": "visit", "giver": "Warder Captain", "receiver": "Drudge Potion Coffer", "parcel": "Potion Sample Flask", "after": "QuestSeekWarderCaptain", "afterDone": true, "level": 10, "xp": 1500, "rewardGlyphs": ["Citadel Glyph"], "text": "Reach the supply coffer in the Drudge fort (19.5N, 21.0E) and take a sample. Then report back to the Captain." },
+    { "quest": "QuestSeekWarderDantry", "title": "Seek Out Dantry the Warder", "type": "visit", "giver": "Warder Captain", "receiver": "Dantry the First Warder", "parcel": "Drudge Potion Sample", "after": "QuestDrudgePotionRaid", "afterDone": true, "level": 10, "xp": 600, "text": "Deliver the Drudge potion sample to Dantry in the Prosper Marches (7.4N, 15.4E)." },
+    { "quest": "QuestDrudgeManuscript", "title": "The Illuminated Manuscript", "type": "visit", "giver": "Dantry the First Warder", "receiver": "Illuminated Manuscript Cache", "parcel": "Dantry's Manuscript Orders", "after": "QuestSeekWarderDantry", "afterDone": true, "level": 10, "xp": 4000, "text": "Take a fellowship into the Illuminated Drudge Cave (4.1N, 16.7E). Find the manuscript cache inside, then return to Dantry." },
+    { "quest": "QuestSeekSlavetakersHead", "title": "Seek the Drudge Counselors", "type": "visit", "giver": "Dantry the First Warder", "receiver": "Drudge Heretic", "parcel": "Dantry's Letter to the Heretics", "after": "QuestDrudgeManuscript", "afterDone": true, "level": 13, "xp": 5000, "text": "Deliver Dantry's letter to the Drudge Heretic in southern Prosper (0.6N, 18.6E). Speak again about the Burun Slavetaker." }
+   ]
+  },
+  {
+   "family": "Prosper and Omishan patrols",
+   "quests": [
+    { "title": "Shoushi Road Patrol", "type": "kill", "giver": "Cedar", "kinds": ["Stripling Reedshark", "Elder Reedshark", "Veteran Reedshark"], "goal": 5, "level": 15, "xpPercent": 40, "repeatMinutes": 1200, "text": "Help Cedar clear the approaches to Shoushi before travellers head across to Omishan. Defeat five stripling, elder or veteran reedsharks and report back." },
+    { "title": "Lumari Saddle Supply Run", "type": "visit", "giver": "Shinoko Supply Keeper", "receiver": "Lumari Saddle Cache", "parcel": "Saddle Repair Supplies", "level": 22, "xpPercent": 40, "text": "Stock the patrol's saddle cache by the coastal shrine south of Shinoko (7.2S, 72.4E)." },
+    { "title": "Vesayen Coast Patrol", "type": "kill", "giver": "Keranua", "kinds": ["Moarsman Chief", "Serene Moarsman", "Foul Moarsman"], "goal": 5, "level": 31, "xpPercent": 50, "repeatMinutes": 1200, "text": "Speak to Keranua in Hakata (8.6N, 76.2E). Defeat five Moarsmen of the named kinds along the Vesayen coast, then report back." }
+   ]
+  },
+  {
+   "family": "Linvak patrols",
+   "quests": [
+    { "title": "Linvak Tukal Defense", "type": "kill", "giver": "0x4700209F", "kinds": ["Gurog Henchman", "Gurog Lackey", "Gurog Grunt"], "goal": 8, "level": 40, "xpPercent": 50, "repeatMinutes": 1200, "text": "Help Iridar defend the Linvak Tukal approaches. Defeat eight Gurog henchmen, lackeys or grunts, then report to Iridar east of the city (10.1S, 30.0W)." },
+    { "title": "Oriad Saddle Supply Run", "type": "visit", "giver": "Pelloran", "receiver": "Oriad Saddle Cache", "parcel": "Whitebay Saddle Repair Supplies", "level": 41, "xpPercent": 40, "text": "Carry Pelloran's saddle supplies to the patrol cache at Whitebay (21.2S, 4.6W)." },
+    { "title": "Rings of Oriad Patrol", "type": "kill", "giver": "Pelloran", "kinds": ["Banderling Raver", "Banderling Thrasher"], "goal": 8, "level": 41, "xpPercent": 50, "repeatMinutes": 1200, "text": "Help Whitebay hold the Rings of Oriad. Defeat eight Banderling ravers or thrashers and report back to Pelloran." }
+   ]
+  },
+  {
+   "family": "Hakata temple expedition",
+   "giver": "Ariatah",
+   "quests": [
+    { "quest": "QuestTempleSearch", "title": "Temple Search", "type": "visit", "level": 25, "xp": 50000, "receiver": "Vesayen Trail Stone", "parcel": "Ariatah's Route Sketch", "text": "Follow the coast east from Hakata to the Vesayen Trail Stone (8.6N, 83.2E). Compare the mark there with Ariatah's sketch. Return to Ariatah in Hakata (8.6N, 75.8E) for the expedition." },
+    { "quest": "QuestTempleExploration", "title": "Temple Exploration", "type": "visit", "after": "QuestTempleSearch", "afterDone": true, "level": 25, "xp": 140000, "receiver": "Temple Root Inscription", "parcel": "Inscription Rubbing Kit", "text": "Enter the Temple of Roots through the portal just east of the trail stone (8.6N, 83.3E). Carry the rubbing kit into the halls and use the Temple Root Inscription to record the mark. The exit returns to the portal hall." }
+   ]
+  }
+ ],
+ "culling": {
+  "places": [
+   "Arwic",
+   "the Lugian halls"
+  ],
+  "metres": 3000,
+  "goal": 15,
+  "repeatMinutes": 240,
+  "xpPercent": 50
+ }
+}

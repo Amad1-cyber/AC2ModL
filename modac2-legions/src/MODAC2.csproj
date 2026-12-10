@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The program people see and run is MOD-AC2S.exe; the code's namespace keeps its short name. -->
+    <AssemblyName>MOD-AC2S</AssemblyName>
+    <RootNamespace>MODAC2</RootNamespace>
+    <Product>MOD-AC2S</Product>
+    <AssemblyTitle>MOD-AC2S</AssemblyTitle>
+    <Description>MOD-AC2S: runs a LAN or online server and the game for Asheron's Call 2: Fallen Kings</Description>
+    <ApplicationIcon>Assets\modac2.ico</ApplicationIcon>
+
+    <!-- Version is edited here (MOD-AC2S Player reads it from here too). Numeric three-part FileVersion uses 0.5.0 for 0.5.00 (as 1.0.0 for 1.0.00). -->
+    <VersionPrefix>1.0.8</VersionPrefix>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\build.number').Trim())</BuildNumber>
+    <FileVersion>$(VersionPrefix).$(BuildNumber)</FileVersion>
+    <InformationalVersion>$(VersionPrefix)+build.$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Mod-AC2's own World Craft PIN (EditorPin.cs) and makers' line (Makers.cs) stay in the private source; the public export
+       leaves both files out, and a build without them uses the host's own editor PIN and the world's name alone. -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)EditorPin.cs')">
+    <DefineConstants>$(DefineConstants);HAS_EDITOR_PIN</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)Makers.cs')">
+    <DefineConstants>$(DefineConstants);HAS_MAKERS</DefineConstants>
+  </PropertyGroup>
+
+  <!-- The 2D World Craft window (0.4.44 to 0.5.3) was replaced in 0.5.4 by the standalone 3D editor, tools\WorldCraft (MOD-AC2 World
+       Craft.exe in dist\worldcraft); its two files are kept out of the launcher. -->
+  <ItemGroup>
+    <Compile Remove="WorldEditorForm.cs;CraftLand.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WorldCraftTests" />
+    <InternalsVisibleTo Include="HostingTests" />
+    <ProjectReference Include="..\shared\MODAC2.WorldCraft.csproj" />
+    <Compile Include="..\ui\ConnectionProgressForm.cs" Link="ConnectionProgressForm.cs" />
+    <Compile Include="..\ui\GameWindowTitle.cs" Link="GameWindowTitle.cs" />
+    <Compile Include="..\ui\GamePreferences.cs" Link="GamePreferences.cs" />
+    <Compile Include="..\ui\ControllerBridge.cs" Link="ControllerBridge.cs" />
+    <Compile Include="..\ui\BeginnersManualText.cs" Link="BeginnersManualText.cs" />
+    <Compile Include="..\ui\BeginnersManualForm.cs" Link="BeginnersManualForm.cs" />
+    <EmbeddedResource Include="Assets\launcher-artwork.png" LogicalName="MODAC2.LauncherArtwork.png" />
+    <!-- The join-link format is shared with the server so the two can never disagree. -->
+    <Compile Include="..\server\Tunnel\TunnelLink.cs" Link="TunnelLink.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Asheron's Call 2: Legions on Mod-AC2. Download the AC2ModL launcher and play on the Legions Online world, with a lobby for chat rooms, whispers and friends.">
+  <meta name="color-scheme" content="dark">
+  <title>Legions Online · Asheron's Call 2</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/legions/legions.css">
+  <script src="/legions/status.js" defer></script>
+  <script src="/legions/legions.js" defer></script>
+  <script src="/legions/register.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <nav class="top" aria-label="Game worlds">
+    <a href="/legions/" aria-current="page">Asheron's Call 2 · Legions</a>
+    <a href="/">Asheron's Call 2 · Kingsland</a>
+    <a href="/ac1/">Asheron's Call 1</a>
+  </nav>
+  <h1>Legions Online</h1>
+  <p class="subtitle">Asheron's Call 2: Legions · March 2005 client</p>
+  <p class="status" id="status" data-state="checking" role="status"><span class="dot" aria-hidden="true"></span><span class="text">Checking Legions world…</span></p>
+  <p class="cta"><a class="button" id="get" href="/legions/AC2ModL.exe">Download AC2ModL for Windows</a>
+    <span class="meta" id="get-meta">Windows 10 or 11 · 64-bit</span></p>
+  <p class="visitors" title="People who came to this page, counted once per browser with an anonymous cookie. No IP addresses are stored.">
+    Visitors <strong id="legions-visitors" aria-live="polite">…</strong></p>
+  <p class="visitors" title="People who downloaded AC2ModL from this page, counted once per browser. The launcher's own updates are not counted.">
+    Downloads <strong id="legions-downloads" aria-live="polite">…</strong></p>
+</header>
+<main>
+  <section id="legions-online">
+    <h2>Legions Online</h2>
+    <p class="lead">Asheron's Call 2: Legions, in its March 2005 client, on a world of Mod-AC2 with Empyrean and Drudge characters beside the Human, Lugian and Tumerok.</p>
+    <ul>
+      <li>It is a separate world from Kingsland: its own accounts, characters and saves.</li>
+      <li>You play with your own copy of Asheron's Call 2: Legions. No game files are published here.</li>
+      <li>The game's connection is carried inside an encrypted WebSocket to <code>wss://www.mod-ac2.net/legions/b</code>. Each account's PIN code is checked by the world, and the PIN itself never leaves your PC.</li>
+      <li>The <strong>lobby</strong> gives everyone playing chat rooms, whispers and a friends list.</li>
+    </ul>
+  </section>
+
+  <section id="restoration">
+    <h2>Restoration</h2>
+    <p class="lead" id="restore-comment">Asheron's Call 2: Legions is being restored to working order. Some parts already work, some are built but not yet confirmed in the game, and a few are not done yet.</p>
+    <div class="progress">
+      <svg class="progress-bar" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" id="restore-svg" aria-label="How much of Legions is restored">
+        <rect class="progress-track" x="0" y="0" width="100" height="4" rx="2"/>
+        <rect class="progress-fill" id="restore-fill" x="0" y="0" width="0" height="4" rx="2"/>
+      </svg>
+      <p class="progress-figure"><strong id="restore-percent">–</strong> of Legions is restored.</p>
+    </div>
+    <p class="small" id="restore-scale"></p>
+    <h3>The five things it needs to load the game entirely</h3>
+    <div class="tiles" id="restore-tiles"></div>
+    <div class="restore-cards" id="restore-list"></div>
+    <p class="small" id="restore-updated"></p>
+  </section>
+
+  <section id="join">
+    <h2>Join the Legions world</h2>
+    <ol class="steps">
+      <li>Install your copy of Asheron's Call 2: Legions (client 2.0.20.7160). AC2ModL finds it in <code>C:\Program Files (x86)\Turbine\Asheron's Call 2 - Legions</code>; if it is elsewhere, choose its folder in the launcher's SETUP tab.</li>
+      <li>Install Microsoft's <strong>.NET 10 Desktop Runtime</strong> (x64), free from <a href="https://dotnet.microsoft.com/download/dotnet/10.0" rel="noopener noreferrer">dotnet.microsoft.com</a>. Windows offers it when you first open AC2ModL if it is missing.</li>
+      <li>Download AC2ModL above and keep it in a folder you can write to (Documents or Desktop, not Program Files). It is a single program with no installer.</li>
+      <li>Open it and check that the world is online. New here? Press <strong>Register a new account</strong> (or <a href="#register">register on this page</a>) and choose an account name and a PIN code. Then press <strong>Play Legions</strong> and sign in with that name and PIN.</li>
+      <li>Keep AC2ModL open while you play. If the game shows a Configuration window, press OK; connecting can take about 30 seconds.</li>
+    </ol>
+    <p>If the status at the top says the world is offline, its host PC is not serving it right now. Try again later.</p>
+    <p class="small">SHA-256 of the download: <code id="app-sha">shown once the release list loads</code></p>
+  </section>
+
+  <section id="register">
+    <h2>Register an account</h2>
+    <p class="lead">An account is a name and a PIN code. Make yours here, or with the Register button in AC2ModL: either way you sign in with the same pair, and the game's own character screen lists your characters.</p>
+    <form id="register-form" class="register" autocomplete="off" novalidate>
+      <label for="reg-name">Account name</label>
+      <input id="reg-name" type="text" maxlength="32" autocomplete="username" spellcheck="false" placeholder="3 to 32 letters, digits . - _">
+      <label for="reg-pin">PIN code</label>
+      <input id="reg-pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" placeholder="6 to 12 digits">
+      <label for="reg-pin2">PIN code again</label>
+      <input id="reg-pin2" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password">
+      <button class="button" id="reg-go" type="submit">Register</button>
+      <p class="small" id="reg-note" role="status" aria-live="polite"></p>
+    </form>
+    <noscript><p class="small">Registering on this page needs JavaScript. The Register button in AC2ModL works without it.</p></noscript>
+    <p class="small">Your PIN code is turned into a check value inside your browser, and only that value is sent to the world, never the PIN. A name that already has a PIN or characters cannot be taken over. The world accepts up to five new accounts an hour from one connection, and it has to be online (see the status at the top of this page).</p>
+  </section>
+
+  <section id="lobby">
+    <h2>The lobby</h2>
+    <p class="lead">Chat rooms, whispers and friends for everyone playing Legions. The launcher's LOBBY tab signs in with the same account name and PIN code as the game.</p>
+    <div class="cards">
+      <article><h3>Chat rooms</h3><p>#lobby, #trade and #help, with the last 50 lines kept for whoever comes in next.</p></article>
+      <article><h3>Whispers</h3><p>Message anyone by name with <code>/w name message</code>. If they are away, they get it when they sign in.</p></article>
+      <article><h3>Friends</h3><p>Keep a friends list and see which of your friends are online.</p></article>
+    </div>
+    <p class="small" id="lobby-count">Lobby: checking…</p>
+  </section>
+
+  <section id="updates">
+    <h2>Updates</h2>
+    <p>When a newer AC2ModL is published here, the launcher shows a gold <strong>Download update</strong> button at the top of its window. The new program is checked against the SHA-256 above before it replaces the old one, and nothing is installed until you press the button. You can also download the newest AC2ModL again from this page at any time.</p>
+    <p class="meta" id="release-line"></p>
+    <h3>What is new in the newest release</h3>
+    <ul id="notes"><li>Loading…</li></ul>
+  </section>
+
+  <section id="about">
+    <h2>About Legions Online</h2>
+    <p>Created by <strong>A-Mad Studio / Othman Creativity</strong>. Kingsland and Asheron's Call 1 have their own pages, players, accounts and characters.</p>
+  </section>
+</main>
+</body>
+</html>

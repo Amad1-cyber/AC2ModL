@@ -1,0 +1,6 @@
+/* Stand-in for dsound3d.dll, the DirectSound 3D emulation library that shipped with DirectX up to Windows XP.
+   Asheron's Call 2 (ac2client.exe, build 7160) calls LoadLibraryA("dsound3d.dll") when it starts its sound system and gives up on
+   all sound, effects and music alike, when that fails; Windows Vista and later no longer have the library. The client never looks
+   anything up in it (it has no GetProcAddress), it only keeps the handle, so a library that loads is all it needs. */
+__declspec(dllexport) int __stdcall Dsound3dStandIn(void) { return 1; }
+int __stdcall DllMain(void *module, unsigned long reason, void *reserved) { (void)module; (void)reason; (void)reserved; return 1; }

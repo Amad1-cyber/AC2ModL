@@ -1,0 +1,196 @@
+{
+  "about": "Kingsland's vault glyphs (MOD-AC2S). The 2002 game data names a glyph for each vault in its key table (enum 0x230000B4: Oriad, Naderu, ... Lostwish) and the creatures that hoard them (creature profiles GP_<creature><place>_GlyphDropperHoard, enum 0x23000106), and the 2002 world has each vault's entrance: a one-room building on the surface with the vault's portal in it ('entrance', the room's cell; the captures name the portal 'vault'). It holds no glyph items except a test one, so Kingsland makes each glyph from that Test Glyph (entity 0x47001335, its own model and icon). A vault's portal opens for its glyph, which it keeps. The loaded routes do not recover usable original vault destinations (a later Arwic capture mentions landblock 0x00DE). Kingsland supplies and labels routes into existing inhabited dungeons: kin to the hoarders first, then the closest typical level. These shared destinations retain their ordinary hall access and exits; original vault interiors, shards and progression are not restored. A hoarding creature drops the glyph of its place (a profile that names no place: the nearest vault) with dropChance. 'key' is the glyph's word in the key table; 'places' are the words the creature profiles use for it.",
+  "dropChance": 0.1,
+  "vaults": [
+    {
+      "key": "Oriad",
+      "glyph": "Oriad Glyph",
+      "vault": "Oriad Vault Dungeon",
+      "entrance": "0x766A0100",
+      "places": [
+        "Oriad"
+      ]
+    },
+    {
+      "key": "Naderu",
+      "glyph": "Naderu Glyph",
+      "vault": "Naderu Vault Dungeon",
+      "entrance": "0xCDA20100",
+      "places": [
+        "Naderu"
+      ]
+    },
+    {
+      "key": "Faralie",
+      "glyph": "Farali Glyph",
+      "vault": "Farali Vault Dungeon",
+      "entrance": "0xDEA10100",
+      "places": [
+        "Faralie"
+      ]
+    },
+    {
+      "key": "TouTou",
+      "glyph": "Tou-Tou Glyph",
+      "vault": "Tou-Tou Peninsula Vault Dungeon",
+      "entrance": "0xD1930100",
+      "places": [
+        "TouTou"
+      ]
+    },
+    {
+      "key": "Prosper",
+      "glyph": "Prosper Glyph",
+      "vault": "Prosper Marches Vault Dungeon",
+      "entrance": "0x8E810100",
+      "places": [
+        "Prosper"
+      ]
+    },
+    {
+      "key": "Cobalt",
+      "glyph": "Cobalt Glyph",
+      "vault": "Cobalt Sweeps Vault Dungeon",
+      "entrance": "0x77910100",
+      "places": [
+        "CobaltVault"
+      ]
+    },
+    {
+      "key": "Citadel",
+      "glyph": "Citadel Glyph",
+      "vault": "Drudge Citadel Vault Dungeon",
+      "entrance": "0x9C960100",
+      "places": [
+        "Citadel"
+      ]
+    },
+    {
+      "key": "Esper",
+      "glyph": "Esper Glyph",
+      "vault": "Esper Vault Dungeon",
+      "entrance": "0x62A10100",
+      "places": [
+        "Esper"
+      ]
+    },
+    {
+      "key": "Madcrone",
+      "glyph": "Mad Crone Glyph",
+      "vault": "Mad Crone Vault Dungeon",
+      "entrance": "0x95A30100",
+      "places": [
+        "MadCrone"
+      ]
+    },
+    {
+      "key": "Gevoth",
+      "glyph": "Gevoth Glyph",
+      "vault": "Gevoth Vault Dungeon",
+      "entrance": "0x3E6A0100",
+      "places": [
+        "Gevoth"
+      ]
+    },
+    {
+      "key": "Winterhollows",
+      "glyph": "Winterhollows Glyph",
+      "vault": "Winterhollows Vault Dungeon",
+      "entrance": "0x51790100",
+      "places": [
+        "Winterhollows"
+      ]
+    },
+    {
+      "key": "Nepeth",
+      "glyph": "Nepeth Glyph",
+      "vault": "Nepeth Vault Dungeon",
+      "entrance": "0x516F0100",
+      "places": [
+        "Nepeth"
+      ]
+    },
+    {
+      "key": "Thusik",
+      "glyph": "Thusik Glyph",
+      "vault": "Thusik Vault Dungeon",
+      "entrance": "0x5D6F0100",
+      "places": [
+        "Thusik"
+      ]
+    },
+    {
+      "key": "Stoneshadow",
+      "glyph": "Stoneshadow Glyph",
+      "vault": "Stoneshadow Vault Dungeon",
+      "entrance": "0x645E0100",
+      "places": [
+        "Stoneshadow"
+      ]
+    },
+    {
+      "key": "Malthabbor",
+      "glyph": "Malthabbor Glyph",
+      "vault": "Malthabbor Vault Dungeon",
+      "entrance": "0x4B580100",
+      "places": [
+        "Malthabbor"
+      ]
+    },
+    {
+      "key": "Kydi",
+      "glyph": "Kydi Glyph",
+      "vault": "Kydi Vault Dungeon",
+      "entrance": "0xAE940100",
+      "places": [
+        "Kydi"
+      ]
+    },
+    {
+      "key": "Vesayen",
+      "glyph": "Vesayan Glyph",
+      "vault": "Vesayan Isles Vault Dungeon",
+      "entrance": "0xF0750100",
+      "places": [
+        "Vesayen",
+        "Vesayan"
+      ]
+    },
+    {
+      "key": "Ariaki",
+      "glyph": "Ariaki Glyph",
+      "vault": "Ariaki River Valley Vault",
+      "entrance": "0xC4950100",
+      "places": [
+        "Ariaki"
+      ]
+    },
+    {
+      "key": "Lumari",
+      "glyph": "Lumari Glyph",
+      "vault": "Lumari Vault Dungeon",
+      "entrance": "0xCE840100",
+      "places": [
+        "Lumari"
+      ]
+    },
+    {
+      "key": "Arwic",
+      "glyph": "Arwic Glyph",
+      "vault": "Arwic Vault Dungeon",
+      "entrance": "0x85AC0100",
+      "places": [
+        "Arwic"
+      ]
+    },
+    {
+      "key": "Lostwish",
+      "glyph": "Lost Wish Glyph",
+      "vault": "Lost Wish Vault Dungeon",
+      "entrance": "0x9CBE0100",
+      "places": [
+        "LostWish"
+      ]
+    }
+  ]
+}

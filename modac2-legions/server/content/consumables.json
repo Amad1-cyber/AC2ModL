@@ -1,0 +1,119 @@
+{
+    "about":  "Kingsland\u0027s consumables (0.4.45). The 2002 data names only a few potions and no working effects, so these are Kingsland\u0027s own. Each is drawn as the game\u0027s health potion, with its own name, text and pack icon. Health and vigor are restored at once; a kit restores health out of combat only; a meal gives health and vigor every 2 seconds for \u0027seconds\u0027, out of combat. \u0027cooldown\u0027 is the wait before another of the same kind. Every vendor sells \u0027stock\u0027 of each, restocked when the server starts. Hunger and thirst meters were retired in build 145. Change freely and restart the server.",
+    "items":  [
+                  {
+                      "name":  "Minor Healing Draught",
+                      "icon":  "0x41005331",
+                      "kind":  "health",
+                      "amount":  40,
+                      "cooldown":  8,
+                      "price":  12,
+                      "stock":  120,
+                      "text":  "Restores 40 health at once. Another healing draught can be drunk 8 seconds later."
+                  },
+                  {
+                      "name":  "Healing Draught",
+                      "icon":  "0x41003FF6",
+                      "kind":  "health",
+                      "amount":  100,
+                      "cooldown":  8,
+                      "price":  35,
+                      "stock":  80,
+                      "text":  "Restores 100 health at once. Another healing draught can be drunk 8 seconds later."
+                  },
+                  {
+                      "name":  "Major Healing Draught",
+                      "icon":  "0x41005333",
+                      "kind":  "health",
+                      "amount":  240,
+                      "cooldown":  10,
+                      "price":  90,
+                      "stock":  40,
+                      "text":  "Restores 240 health at once. Another healing draught can be drunk 10 seconds later."
+                  },
+                  {
+                      "name":  "Vigor Draught",
+                      "icon":  "0x41003FF4",
+                      "kind":  "vigor",
+                      "amount":  90,
+                      "cooldown":  8,
+                      "price":  25,
+                      "stock":  80,
+                      "text":  "Restores 90 vigor at once. Another vigor draught can be drunk 8 seconds later."
+                  },
+                  {
+                      "name":  "Healing Kit",
+                      "icon":  "0x41004414",
+                      "kind":  "kit",
+                      "amount":  160,
+                      "cooldown":  20,
+                      "price":  30,
+                      "stock":  60,
+                      "text":  "Out of combat: binds wounds for 160 health. Another kit can be used 20 seconds later."
+                  },
+                  {
+                      "name":  "Traveller\u0027s Ration",
+                      "icon":  "0x410004AE",
+                      "kind":  "meal",
+                      "amount":  6,
+                      "seconds":  30,
+                      "cooldown":  30,
+                      "price":  6,
+                      "stock":  200,
+                      "text":  "Out of combat: 6 health and 6 vigor every 2 seconds for 30 seconds."
+                  },
+                  {
+                      "name":  "Cabbage",
+                      "icon":  "0x4100535C",
+                      "kind":  "meal",
+                      "amount":  3,
+                      "seconds":  20,
+                      "cooldown":  30,
+                      "price":  2,
+                      "stock":  200,
+                      "text":  "A crisp cabbage. Out of combat: 3 health and 3 vigor every 2 seconds for 20 seconds."
+                  },
+                  {
+                      "name":  "Bread Loaf",
+                      "icon":  "0x41001A96",
+                      "kind":  "meal",
+                      "amount":  4,
+                      "seconds":  24,
+                      "cooldown":  30,
+                      "price":  3,
+                      "stock":  200,
+                      "text":  "A loaf of brown bread. Out of combat: 4 health and 4 vigor every 2 seconds for 24 seconds."
+                  },
+                  {
+                      "name":  "Raw Meat",
+                      "kind":  "meal",
+                      "icon":  "0x41001AAE",
+                      "amount":  2,
+                      "seconds":  10,
+                      "cooldown":  30,
+                      "price":  1,
+                      "stock":  50,
+                      "text":  "Meat cut from a beast (@butcher). It feeds you a little as it is; roast it (@cook) and it feeds you more."
+                  },
+                  {
+                      "name":  "Roasted Meat",
+                      "kind":  "meal",
+                      "icon":  "0x41001AAC",
+                      "amount":  5,
+                      "seconds":  20,
+                      "cooldown":  30,
+                      "price":  4,
+                      "stock":  100,
+                      "text":  "Meat roasted over a small fire. Out of combat: 5 health and 5 vigor every 2 seconds for 20 seconds, and it feeds you."
+                  },
+                  {
+                      "name":  "Broth of Tanacha",
+                      "reward":  true,
+                      "icon":  "0x41003FF4",
+                      "kind":  "vigor",
+                      "amount":  220,
+                      "cooldown":  10,
+                      "text":  "Old Tanacha\u0027s broth, brewed in the Crones\u0027 cauldron from the formula it holds. Restores 220 vigor at once. Another vigor draught can be drunk 10 seconds later."
+                  }
+              ]
+}

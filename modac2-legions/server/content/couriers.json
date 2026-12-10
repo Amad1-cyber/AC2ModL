@@ -1,0 +1,45 @@
+[
+  {
+    "id": 1291845633,
+    "giver": "Teltawa",
+    "receiver": "Harald the Trader",
+    "title": "A Message for Harald",
+    "parcel": "Teltawa's Sealed Dispatch",
+    "text": "Kingsland's courier chain, part 1 of 4. Teltawa needs Harald the Trader to prepare supplies for the watch. Carry this sealed dispatch to Harald and double-click him to deliver it. He will have the next leg once this delivery is complete. Use @npcs Harald to find him.",
+    "experience": 50
+  },
+  {
+    "id": 1291845634,
+    "after": 1291845633,
+    "giver": "Harald the Trader",
+    "receiver": "Thorsten Cragstone",
+    "title": "Supplies for the Watch",
+    "parcel": "Harald's Watch Supplies",
+    "text": "Kingsland's courier chain, part 2 of 4. Harald has packed the watch's supplies. Carry the bundle to Thorsten Cragstone and double-click him. Use @npcs Thorsten to locate the recipient; the bundle must remain in your backpack.",
+    "experience": 75
+  },
+  {
+    "id": 1291845635,
+    "after": 1291845634,
+    "giver": "Thorsten Cragstone",
+    "receiver": "Orven",
+    "title": "The Watchman's Report",
+    "parcel": "Thorsten's Route Report",
+    "text": "Kingsland's courier chain, part 3 of 4. The watch has marked the roads that need attention. Deliver Thorsten's report to Orven. Use @npcs Orven, then speak to the recipient at close range. The final leg carries the reply back to Teltawa.",
+    "experience": 100
+  },
+  {
+    "id": 1291845636,
+    "after": 1291845635,
+    "giver": "Orven",
+    "receiver": "Teltawa",
+    "title": "The Road Back",
+    "parcel": "Orven's Reply",
+    "text": "Kingsland's courier chain, part 4 of 4. Return Orven's reply to Teltawa. The four deliveries connect the town's supplies, its watch and its travelers. Teltawa will reward the completed route with a Courier's Token. Each leg is awarded once per character.",
+    "experience": 150,
+    "reward": 1191186644,
+    "rewardName": "Courier's Token",
+    "rewardText": "Earned by completing Kingsland's four-part courier route. Grants 2% extra experience while worn.",
+    "rewardXpBonus": 2
+  }
+]

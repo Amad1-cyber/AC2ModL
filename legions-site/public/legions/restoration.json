@@ -1,0 +1,182 @@
+{
+  "updated": "9 December 2026",
+  "comment": "Asheron's Call 2: Legions is being restored to working order. Some parts already work and have been confirmed in the game; others are built but still waiting to be confirmed, and a few are not done yet. This list is kept up to date as each part is checked.",
+  "scale": "How the percentages are counted: every item below is 100% when it works and has been confirmed in the game, 50% when it is built or loaded but not yet confirmed in the game, and 0% when it does not work yet. A subject's percentage is the average of its items; the Legions total is the average of the five subjects.",
+  "expectations": [
+    {
+      "id": 1,
+      "title": "Sign in and enter the world",
+      "needs": "Every species can sign in, make a character and reach the world.",
+      "items": [
+        {
+          "name": "Sign in and reach the world",
+          "score": 100,
+          "note": "Confirmed: characters have been made and saved."
+        },
+        {
+          "name": "Human, Empyrean and Drudge characters",
+          "score": 100,
+          "note": "Confirmed: one of each is saved in the world."
+        },
+        {
+          "name": "Lugian and Tumerok characters",
+          "score": 100,
+          "note": "Confirmed: a Lugian and a Tumerok are saved in the world and stand in the character list beside the others."
+        },
+        {
+          "name": "Register an account with a PIN code",
+          "score": 50,
+          "note": "Built in the launcher and on this page, and checked on a test world (a taken name is refused, an account with characters cannot be taken over); waiting for the first registration on the live world."
+        },
+        {
+          "name": "Sign in online through the encrypted bridge",
+          "score": 50,
+          "note": "The door and the PIN check are confirmed end to end; waiting for a player to get into the game through the site."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "The in-game windows work",
+      "needs": "Skills, the quest journal, fellowships and the friends list open and do their job in the game.",
+      "items": [
+        {
+          "name": "Skills and active skills",
+          "score": 100,
+          "note": "Confirmed in the game: the Skills window lists each tree, a skill can be raised with experience, and a skill can be dragged onto the hotbar."
+        },
+        {
+          "name": "Journal and quest log",
+          "score": 100,
+          "note": "Confirmed in the game: the Quest window lists the quests you hold, with their story, what to do now and who gave them."
+        },
+        {
+          "name": "Fellowships",
+          "score": 100,
+          "note": "Confirmed in the game: a fellowship can be made and its panel shows each member with health and vigor."
+        },
+        {
+          "name": "Allegiance",
+          "score": 100,
+          "note": "Confirmed in the game: the Allegiance tab shows your allegiance, its monarch, patron and vassals, or says you are not in one."
+        },
+        {
+          "name": "Chat window and hotbar",
+          "score": 100,
+          "note": "Confirmed in the game: chat text and quest and story lines appear, and the hotbar shows and keeps your skills."
+        },
+        {
+          "name": "Backpack: move, drop and pick up",
+          "score": 100,
+          "note": "Confirmed in the game: items fill the backpack and show at once when they are given, bought, picked up, drunk or dropped; they can be moved between places, dropped on the ground and picked up again."
+        },
+        {
+          "name": "Wearing and wielding",
+          "score": 100,
+          "note": "Confirmed in the game: weapons, clothes, armour and hats can be put on and taken off by double-click. Helms and hats show on the head and armour made for your body shows on it; a piece the game's data has no model for is worn and counts, but is not drawn, and a piece made for another species is refused with a note."
+        },
+        {
+          "name": "Potions and slayer elixirs",
+          "score": 100,
+          "note": "Confirmed in the game: healing draughts heal and leave the backpack when drunk, and a slayer elixir gives 50% more damage to its kind of creature for ten minutes."
+        },
+        {
+          "name": "Friends list in the game",
+          "score": 0,
+          "note": "Not working for the Legions client yet: it needs Turbine's separate friends service, which cannot be reached from here. (The launcher's lobby has its own friends list.)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "The world is full",
+      "needs": "Enemies, NPCs, quests and items are everywhere they should be.",
+      "items": [
+        {
+          "name": "Enemies across the world",
+          "score": 50,
+          "note": "Confirmed around Arwic: creatures show, chase, hit and can defeat a player, and death and resurrection work. 19,183 creatures are placed; the rest of the world is still to be checked."
+        },
+        {
+          "name": "NPCs and vendors",
+          "score": 50,
+          "note": "Confirmed around Arwic: people stand in town, speak and offer quests. 679 NPCs are placed, with 22 vendors and 297 offers; the shops are still to be checked in the game."
+        },
+        {
+          "name": "Quests",
+          "score": 50,
+          "note": "The Quest window lists quests in the game (confirmed). 582 of the game's quests are in the data and 304 more come from the wiki list; 63 have their journal words restored and 422 still lack them."
+        },
+        {
+          "name": "Items and loot",
+          "score": 50,
+          "note": "Items show in the backpack and can be worn, drunk, dropped and picked up (confirmed). 1,593 item definitions can drop and 991 armour pieces are in; what the creatures drop and what the shops sell are still to be checked across the world."
+        },
+        {
+          "name": "Crafting recipes",
+          "score": 0,
+          "note": "The Legions data's recipes are not read yet."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Open to everyone on www.mod-ac2.net",
+      "needs": "Anyone can download the launcher here and join the Legions world and its lobby.",
+      "items": [
+        {
+          "name": "Legions section and download on this site",
+          "score": 100,
+          "note": "Confirmed live: this page, the AC2ModL download and its release list."
+        },
+        {
+          "name": "The Legions door to the host PC",
+          "score": 100,
+          "note": "Confirmed live: the site reaches the host PC through its own tunnel and the host turns a wrong join code away."
+        },
+        {
+          "name": "The Legions world open to players",
+          "score": 50,
+          "note": "Open whenever the host PC serves it (the status at the top shows it); the first player's sign-in is still to be confirmed."
+        },
+        {
+          "name": "The lobby: chat rooms, whispers, friends",
+          "score": 100,
+          "note": "Confirmed live: a player signed in to the lobby from the launcher."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "AC2ModL runs it all",
+      "needs": "The launcher starts the game, keeps itself up to date and fetches what it needs.",
+      "items": [
+        {
+          "name": "Play: start Legions and sign in",
+          "score": 50,
+          "note": "Sign-in now uses a PIN code, and the host's own older accounts are given theirs on first Play (build 8); waiting for the host to confirm."
+        },
+        {
+          "name": "Register and PIN codes in the launcher",
+          "score": 50,
+          "note": "Built (build 8) and checked on a test world; waiting to be confirmed on the live world."
+        },
+        {
+          "name": "Saved characters shown with their titles",
+          "score": 50,
+          "note": "Listed from the world's saved characters; waiting to be confirmed on screen."
+        },
+        {
+          "name": "Update button",
+          "score": 50,
+          "note": "Built; the first real update (build 8) will confirm it."
+        },
+        {
+          "name": "Setup: fetching what is missing",
+          "score": 50,
+          "note": "Built; waiting to be confirmed."
+        }
+      ]
+    }
+  ]
+}
