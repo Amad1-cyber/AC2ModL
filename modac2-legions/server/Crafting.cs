@@ -62,16 +62,27 @@ internal sealed class CraftCatalog
         var subjects = ReadSubjects(portal, resolve);
         foreach (var entity in Enumerable.Range(0x10F1, 16).Select(n => 0x47000000u | (uint)n))
             if (item(entity) is { CraftTrait: > 0, CraftTraitAmount: > 0 } material) result.Materials.TryAdd(material.CraftTrait, material);
+        // The Legions data (10 December 2026, "restore the crafting recipes"): its recipe classes carry no Rcp_ names in the script
+        // library, and its sixteen materials do not carry their craft trait in their own qualities (stats 800 and 801). The recipes
+        // are found by their shape (LegionsRecipes) and the materials through the game's own table of craft traits (ReadTraits).
+        var legions = !names.Keys.Any(k => k.StartsWith("Rcp_", StringComparison.Ordinal));
+        if (result.Materials.Count == 0)
+            foreach (var (entity, _) in ReadTraits(portal).OrderBy(p => p.Value))
+                if (item(entity) is { CraftTrait: > 0, CraftTraitAmount: > 0 } material) result.Materials.TryAdd(material.CraftTrait, material);
         // Why a recipe is withheld, counted for the start-up log (1 December 2026, your "restore the crafts for all specifications").
         var withheld = new Dictionary<string, List<string>>(); var diagCount = new Dictionary<string, int>();
         void Withhold(string why, string recipe) { if (!withheld.TryGetValue(why, out var list)) withheld[why] = list = new(); list.Add(recipe); }
-        foreach (var (name, package) in names.Where(p => p.Key.StartsWith("Rcp_", StringComparison.Ordinal)))
+        var graphs = legions ? LegionsRecipes(portal, byPackage, resolve)
+            : names.Where(p => p.Key.StartsWith("Rcp_", StringComparison.Ordinal)).Select(p => (Name: p.Key, Record: 0x70000000u | (uint)p.Value, Members: (List<WStateMember>?)null));
+        foreach (var (name, record, read) in graphs)
         {
-            var did = new DataId(0x70000000u | (uint)package);
-            if (!portal.contains(did) || WState.Read(portal.readFileBytes(did)) is not { Count: > 0 } members) continue;
+            var did = new DataId(record);
+            var members = read;
+            if (members is null && (!portal.contains(did) || (members = WState.Read(portal.readFileBytes(did))) is not { Count: > 0 })) continue;
             result.Recovered++;
-            var nodes = members.ToDictionary(m => m.Id);
-            var root = members[0].Fields;
+            var nodes = members!.ToDictionary(m => m.Id);
+            // The Legions recipe has one word more than the 2002 one, its own icon at word 2; without it the two read alike.
+            var root = legions ? [.. members[0].Fields[..2], .. members[0].Fields[3..]] : members[0].Fields;
             // MODAC2_DIAG_RECIPE=Word,Word: the graph of each recipe whose class name holds a word (the first two of each), for the recipes
             // the loader withholds (tools, refining, improvement, dyeing).
             if (Environment.GetEnvironmentVariable("MODAC2_DIAG_RECIPE") is { Length: > 0 } diag)
@@ -138,12 +149,18 @@ internal sealed class CraftCatalog
             {
                 var effect = nodes.GetValueOrDefault(action!.Fields[1]);
                 var value = BitConverter.UInt32BitsToSingle(action.Fields[0]);
-                if (effect is { IsReference: true } && byPackage.GetValueOrDefault(effect.Extra & 0xFFFF, "").Contains("GrantRecipe") &&
+                if (CraftOperation.EffectClass(portal, byPackage, effect).Contains("GrantRecipe") &&
                     float.IsFinite(value) && value is >= 1 and <= 10000 && value == MathF.Truncate(value)) unlocks.Add((uint)value);
             }
             var title = resolve(nodes.GetValueOrDefault(root[4])?.Text);
             if (title.Length == 0) { Withhold("no title", name); continue; }
-            var operation = CraftOperation.Read(portal, kind, root, outcomes, nodes);
+            // The Legions data's improving recipes: the check's 1.0 is the failed attempt (the item is damaged); what the recipe does
+            // is in the outcomes above it.
+            var passed = legions && kind is CraftKind.Enhance or CraftKind.Boost
+                ? checkHash.OrderBy(p => BitConverter.UInt32BitsToSingle(p.Key))
+                    .Where(p => BitConverter.UInt32BitsToSingle(p.Key) is > 1f and <= 2f).SelectMany(p => OutcomesAt(p.Value)).ToArray()
+                : outcomes;
+            var operation = CraftOperation.Read(portal, kind, root, passed, nodes, legions ? byPackage : null);
             if (operation is null) { Withhold("unrecognized recipe action", name); continue; }
             // The retail mutation (0.5.3): the ordinary outcome's (the check's 1.0) MutateRecipeAction and BiasProfile, and the superior
             // outcome's (the highest check below 2.0, 1.95 in the data) crafted bonuses.
@@ -153,10 +170,13 @@ internal sealed class CraftCatalog
                 var levels = checkHash.Select(p => (Key: BitConverter.UInt32BitsToSingle(p.Key), p.Value)).ToArray();
                 var ordinary = levels.Where(c => c.Key == 1f).SelectMany(c => OutcomesAt(c.Value)).SelectMany(a => a).ToArray();
                 foreach (var mutate in ordinary.Where(a => a is { Package: 0x142, Fields.Length: 3 }))
-                    if (nodes.GetValueOrDefault(mutate.Fields[2]) is { Package: 0x237, Fields.Length: 4 } bias &&
-                        nodes.GetValueOrDefault(bias.Fields[2])?.Hash is { Count: > 0 } biased && bias.Fields[3] is > 0 and <= 1000)
+                    // The BiasProfile: [variance, quality now, table of biases, quality] in the 2002 data; the Legions data has a
+                    // word more before the table and one after the quality.
+                    if (nodes.GetValueOrDefault(mutate.Fields[2]) is { Package: 0x237, Fields.Length: 4 or 6 } bias &&
+                        nodes.GetValueOrDefault(bias.Fields[^(bias.Fields.Length / 2)])?.Hash is { Count: > 0 } biased &&
+                        bias.Fields[bias.Fields.Length == 6 ? 4 : 3] is > 0 and <= 1000 and var biasQuality)
                     {
-                        quality = Math.Max(quality, bias.Fields[3]);
+                        quality = Math.Max(quality, biasQuality);
                         foreach (var key in biased.Keys)
                             if (RetailItemProperties.FamilyOfMutation(key) is { } family && !families.Contains(family)) families.Add(family);
                     }
@@ -165,10 +185,10 @@ internal sealed class CraftCatalog
                 foreach (var applied in better.Where(a => a is { Package: 0x141, Fields.Length: 5 }))
                 {
                     var reference = nodes.GetValueOrDefault(applied.Fields[3]);
-                    if (reference is not { IsReference: true } || !byPackage.GetValueOrDefault(reference.Extra & 0xFFFF, "").StartsWith("Eff_Crafted", StringComparison.Ordinal) ||
+                    if (reference is not { IsReference: true } || !CraftOperation.EffectClass(portal, byPackage, reference).StartsWith("Eff_Crafted", StringComparison.Ordinal) ||
                         !portal.contains(new DataId(reference.Extra)) || WState.Read(portal.readFileBytes(new DataId(reference.Extra))) is not { Count: > 0 } effect ||
                         effect[0].Fields.Length < 30) continue;
-                    var stat = effect.FirstOrDefault(n => n.Id == effect[0].Fields[29])?.Native?.ElementAtOrDefault(1) ?? 0;
+                    var stat = CraftOperation.EffectStat(effect);
                     var magnitude = BitConverter.UInt32BitsToSingle(applied.Fields[2]);
                     var seconds = BitConverter.UInt32BitsToSingle(applied.Fields[1]);
                     if (stat is 0x40258 or 0x40262 && magnitude is > 0 and <= 100 && seconds is > 0 and <= 604800 && superior.All(e => e.Stat != stat))
@@ -227,6 +247,70 @@ internal sealed class CraftCatalog
         return used;
     }
 
+    /// <summary>
+    /// The game's table of craft traits (record 0x7000039E, beside the vocations' 0x7000039F): each trait's own record names the
+    /// material that carries it (<c>[trait, name, description, entity, 0]</c>). By material entity, the trait it gives. The Legions
+    /// data's materials have no trait in their own qualities, so this table is what makes Iron iron.
+    /// </summary>
+    internal static Dictionary<uint, uint> ReadTraits(DatReader portal)
+    {
+        const uint master = 0x7000039E;
+        var traits = new Dictionary<uint, uint>();
+        if (!portal.contains(new DataId(master)) || WState.Read(portal.readFileBytes(new DataId(master))) is not { Count: > 1 } list)
+            return traits;
+        var entries = list.ToDictionary(n => n.Id);
+        var hash = list[0].Fields.Take(3).Select(f => entries.GetValueOrDefault(f)?.Hash).FirstOrDefault(h => h is { Count: > 0 });
+        foreach (var (trait, member) in hash ?? [])
+        {
+            var reference = entries.GetValueOrDefault(member);
+            if (trait >> 28 is not (1 or 5) || reference is not { IsReference: true } || !portal.contains(new DataId(reference.Extra)) ||
+                WState.Read(portal.readFileBytes(new DataId(reference.Extra))) is not { Count: > 0 } described ||
+                described[0].Fields is not { Length: 5 } words || words[0] != trait || words[3] >> 24 != 0x47) continue;
+            traits.TryAdd(words[3], trait);
+        }
+        return traits;
+    }
+
+    /// <summary>
+    /// The Legions data's recipes. Their script classes have no names (the 2002 game's were Rcp_...), so each is recognised by its
+    /// shape: a record of an unnamed class whose first member has 28 to 34 words (Recipe, and the mining, purifying, distilling and
+    /// wagering recipes that add to it), with its craft checks, ingredient list, title and description where a recipe keeps them, and
+    /// at least one craft check among its members. Each is given the class name the 2002 game would have had, from its title and its
+    /// kind, so the rest of the loader reads both games' recipes the same way.
+    /// </summary>
+    private static IEnumerable<(string Name, uint Record, List<WStateMember>? Members)> LegionsRecipes(DatReader portal,
+        Dictionary<uint, string> byPackage, Func<StringInfo?, string> resolve)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var record in portal.dids.Where(d => d.id >> 24 == 0x70 && !byPackage.ContainsKey(d.id & 0xFFFFFF)).Select(d => d.id).Order())
+        {
+            if (WState.Read(portal.readFileBytes(new DataId(record))) is not { Count: > 0 } members) continue;
+            var root = members[0].Fields;
+            if (root.Length is < 28 or > 34 || members[0].Package != (record & 0xFFFF) || !members.Any(m => m.Package == 0x1D0)) continue;
+            var nodes = members.ToDictionary(m => m.Id);
+            if (nodes.GetValueOrDefault(root[3])?.Hash is null || nodes.GetValueOrDefault(root[4])?.Native is null ||
+                nodes.GetValueOrDefault(root[5])?.Text is not { } titleText || nodes.GetValueOrDefault(root[6])?.Text is null) continue;
+            var title = resolve(titleText);
+            var word = new string(title.Where(char.IsLetterOrDigit).ToArray());
+            var name = root.Length switch
+            {
+                34 => "Rcp_Mine" + word,
+                33 => "Rcp_" + word + "Purification",
+                31 => "Rcp_" + word + "Distillation",
+                30 => "Rcp_FickleFate" + word,
+                _ when root[0] == 318 => "Rcp_TestMineExtract",
+                _ when title.StartsWith("Dye ", StringComparison.Ordinal) => "Rcp_Dye" + word[3..],
+                _ when title.StartsWith("Enhance ", StringComparison.Ordinal) => "Rcp_Enhance" + word[7..],
+                _ when title.StartsWith("Improve ", StringComparison.Ordinal) => "Rcp_Boost" + word[7..],
+                _ when root[18] == 12 => "Rcp_Quest" + word,
+                _ => "Rcp_" + word,
+            };
+            // Two recipes can share a title (one for each species' armour); the recipe's own number keeps their class names apart.
+            if (!seen.Add(name)) seen.Add(name += "_" + root[0]);
+            yield return (name, record, members);
+        }
+    }
+
     private static Dictionary<uint, string> ReadSubjects(DatReader portal, Func<StringInfo?, string> resolve)
     {
         const uint master = 0x7000039F;
@@ -234,7 +318,9 @@ internal sealed class CraftCatalog
         if (!portal.contains(new DataId(master)) || WState.Read(portal.readFileBytes(new DataId(master))) is not { Count: > 1 } list)
             return names;
         var entries = list.ToDictionary(n => n.Id);
-        foreach (var (id, member) in WState.HashAt(list, list[0].Fields[1]))
+        // The list's table of vocations is its second word in the 2002 data and its third in the Legions data (an icon comes first).
+        var table = list[0].Fields.Take(3).Select(f => entries.GetValueOrDefault(f)?.Hash).FirstOrDefault(h => h is { Count: > 0 });
+        foreach (var (id, member) in table ?? [])
         {
             var reference = entries.GetValueOrDefault(member);
             if (reference is not { IsReference: true } || !portal.contains(new DataId(reference.Extra)) ||

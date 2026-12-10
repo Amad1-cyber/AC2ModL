@@ -249,8 +249,8 @@ internal sealed class SavedItem
     public Dictionary<uint, float>? CraftColours { get; set; }
     public Dictionary<uint, CraftItemBonus>? CraftBonuses { get; set; }
 
-    public float CraftBonus(uint stat) => CraftBonuses?.GetValueOrDefault(stat) is { } bonus &&
-        bonus.ExpiresAt > DateTimeOffset.UtcNow && float.IsFinite(bonus.Magnitude) ? Math.Clamp(bonus.Magnitude, 0, 100) : 0;
+    public float CraftBonus(uint stat) => CraftBonuses?.GetValueOrDefault(stat)?.Current is { } bonus &&
+        float.IsFinite(bonus.Magnitude) ? Math.Clamp(bonus.Magnitude, 0, 100) : 0;
 
     /// <summary>A retail treasure property the item carries (<see cref="RetailItemProperties"/>, 0.5.3): from treasure of a grade, or a 2002 recipe's mutation.</summary>
     public ItemProperty? Property { get; set; }

@@ -214,7 +214,8 @@ internal sealed partial class GameServer
             if (chosen.Operation.Improvement is { } improvement)
             {
                 target.CraftBonuses ??= new();
-                target.CraftBonuses[improvement.Stat] = new(improvement.Magnitude, DateTimeOffset.UtcNow.AddSeconds(improvement.Seconds));
+                target.CraftBonuses[improvement.Stat] = CraftItemBonus.Over(target.CraftBonuses.GetValueOrDefault(improvement.Stat),
+                    improvement.Magnitude, DateTimeOffset.UtcNow.AddSeconds(improvement.Seconds));
             }
             specialResult = $"Applied {chosen.Name} to {target.Name}.";
         }

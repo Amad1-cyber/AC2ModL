@@ -653,6 +653,7 @@ internal sealed partial class WorldPopulation
             }
         }
         population.ItemProperties = RetailItemProperties.Load(portal, Resolve);
+        foreach (var (entity, trait) in CraftCatalog.ReadTraits(portal)) population.MaterialTraits[entity] = trait;
         population.Crafting = CraftCatalog.Load(portal, Resolve, entity => population.CraftItem(portal, entity, Resolve));
         population.Emotes = EmoteCatalog.Load(portal, Resolve);
         population.Treasure = TreasureCatalog.Load(portal, entity => population.CraftItem(portal, entity, Resolve));
@@ -848,6 +849,9 @@ internal sealed partial class WorldPopulation
     internal SavedItem? InstalledItem(DatReader portal, uint entity, Func<StringInfo?, string> resolve) =>
         ItemTemplates.TryGetValue(entity, out var known) ? known : CraftItem(portal, entity, resolve);
 
+    /// <summary>The crafting materials the game's own table of craft traits names, by entity (CraftCatalog.ReadTraits).</summary>
+    internal Dictionary<uint, uint> MaterialTraits { get; } = new();
+
     private SavedItem? CraftItem(DatReader portal, uint entity, Func<StringInfo?, string> resolve)
     {
         if (entity >> 24 != 0x47 || !portal.contains(new DataId(entity)) || !portal.contains(new DataId(0x81000000 | (entity & 0xFFFFFF)))) return null;
@@ -869,6 +873,8 @@ internal sealed partial class WorldPopulation
                 ItemTemplates[entity] = item;
             }
             item.CraftTrait = Stat(800); item.CraftTraitAmount = Stat(801);
+            // The Legions data's materials: their trait is in the game's table of craft traits, not in their own qualities.
+            if (item.CraftTrait == 0 && MaterialTraits.TryGetValue(entity, out var trait)) { item.CraftTrait = trait; item.CraftTraitAmount = 1; }
             item.Requirements = EquipmentRequirements.Read(quality);
             return item;
         }

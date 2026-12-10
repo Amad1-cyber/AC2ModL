@@ -228,7 +228,7 @@ internal sealed partial class GameServer
         if (item.CraftTrait > 0) lines.Add($"Crafting rating per unit: {item.MaterialRating}.");
         if (item.CraftColours is { Count: > 0 }) lines.Add("This item has been dyed.");
         if (item.CraftBonuses is { Count: > 0 } bonuses)
-            foreach (var (stat, bonus) in bonuses.Where(p => p.Value.ExpiresAt > DateTimeOffset.UtcNow))
+            foreach (var (stat, bonus) in bonuses.Where(p => p.Value.Current is not null).Select(p => (p.Key, p.Value.Current!)))
                 lines.Add($"Crafting enhancement: {bonus.Magnitude:0.#}% {stat switch
                 {
                     0x40258 => "damage", 0x40259 => "attack speed", 0x40261 => "vigor savings",
