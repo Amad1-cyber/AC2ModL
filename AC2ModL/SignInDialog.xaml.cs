@@ -32,12 +32,16 @@ public partial class SignInDialog : Window
     public string Password { get; private set; } = "";
 
     private readonly bool _needsPassword;
+    /// <summary>The account book's area: www.mod-ac2.net's Legions (and this PC's world), or a private world's own (PrivateWorld.Area).</summary>
+    private readonly string _area;
 
-    internal SignInDialog(AccountBook book, string initialName, string server, bool playing, bool askEachTime, bool needsPassword = false)
+    internal SignInDialog(AccountBook book, string initialName, string server, bool playing, bool askEachTime, bool needsPassword = false,
+        string area = AccountBook.Legions)
     {
         InitializeComponent();
         _book = book;
         _needsPassword = needsPassword;
+        _area = area;
 
         SubtitleText.Text = $"LEGIONS  ·  {(server.Length > 0 ? server.ToUpperInvariant() : "YOUR SERVER")}";
         OkButton.Content = playing ? "SIGN IN & PLAY" : "SIGN IN";
@@ -53,12 +57,12 @@ public partial class SignInDialog : Window
         Closed += (_, _) => PasswordBox.Clear();
     }
 
-    private AccountEntry? Current => _book.Find(AccountBook.Legions, UserBox.Text.Trim());
+    private AccountEntry? Current => _book.Find(_area, UserBox.Text.Trim());
 
     /// <summary>For a saved account, shows its saved password (as dots) and the matching options.</summary>
     private void ApplyAccount(string name, bool fillPassword)
     {
-        var entry = _book.Find(AccountBook.Legions, name.Trim());
+        var entry = _book.Find(_area, name.Trim());
         ForgetButton.Visibility = entry is { HasPassword: true } ? Visibility.Visible : Visibility.Collapsed;
         if (!fillPassword) return;
 
@@ -85,7 +89,7 @@ public partial class SignInDialog : Window
 
     private void OnSavedClick(object sender, RoutedEventArgs e)
     {
-        var rows = _book.For(AccountBook.Legions)
+        var rows = _book.For(_area)
             .OrderByDescending(a => a.LastPlayed ?? DateTime.MinValue)
             .Select(a => new SavedRow
             {
@@ -131,7 +135,7 @@ public partial class SignInDialog : Window
             return;
         }
 
-        var entry = _book.Add(AccountBook.Legions, name, "", "typed");
+        var entry = _book.Add(_area, name, "", "typed");
         if (SavePasswordBox.IsChecked == true) _book.SavePassword(entry, password);
         else _book.ForgetPassword(entry);
         _book.Save();

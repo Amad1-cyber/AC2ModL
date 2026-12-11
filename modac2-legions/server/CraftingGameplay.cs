@@ -17,10 +17,12 @@ internal sealed partial class GameServer
         if (words[0].Equals("@crafting", StringComparison.OrdinalIgnoreCase))
         {
             Tell($"Crafting: {catalog.Recipes.Count} recipes, {catalog.Recipes.Values.Count(r => catalog.Unlocked(who, r))} unlocked{(AtCraftingHall(who) ? " (all open here, at the Crafting Hall)" : "")}; " +
-                $"{who.CraftProgress.Count(p => p.Value >= CraftCatalog.MasteryCount)} mastered. @recipes WORD lists recipes; @recipe ID explains one; @craft ID makes it.");
-            Tell($"Kingsland's rules: crafts can fail and use half the materials; {CraftCatalog.MasteryCount} successes master a recipe and unlock its successors. " +
+                $"{who.CraftProgress.Count(p => p.Value >= CraftCatalog.MasteryCount)} mastered. @recipes all lists the catalog; @recipes starter shows starter gear; @recipes WORD searches; @recipe ID explains one; @craft ID makes it.");
+            Tell($"Crafts can fail and use half the materials. {CraftCatalog.MasteryCount} successes master a recipe" +
+                (catalog.AllRecipesKnown ? ". Every enabled recipe is known from the start. " : " and unlock its successors. ") +
                 "Crafted quality adds weapon damage or armour. Use a nearby vendor or forge; @materials lists raw materials and @material NAME COUNT buys them." +
-                (HallWhere() is { Length: > 0 } where ? $" Arwic's Crafting Hall stands {where}: every recipe is open there, with a forge for every craft (@vocations lists them)." : ""));
+                (HallWhere() is { Length: > 0 } where ? $" Arwic's Crafting Hall stands {where}: every recipe is open there, with a forge for every craft (@vocations lists them)." : "") +
+                (catalog.NativeSkills.Count > 0 ? " @craftskills shows the game's craft skills (the Craft tab) and your free pool of craft experience." : ""));
             return true;
         }
         if (words[0].Equals("@materials", StringComparison.OrdinalIgnoreCase))
@@ -40,18 +42,29 @@ internal sealed partial class GameServer
                 page = Math.Max(1, requestedPage);
                 argument = argument[..pageSeparator].TrimEnd();
             }
+            var starter = argument.Equals("starter", StringComparison.OrdinalIgnoreCase);
+            var all = argument.Equals("all", StringComparison.OrdinalIgnoreCase) || (catalog.AllRecipesKnown && argument.Length == 0);
             var branch = Vocations.FirstOrDefault(v => v.Equals(argument, StringComparison.OrdinalIgnoreCase));
             var subject = catalog.Recipes.Values.Select(r => r.Subject).FirstOrDefault(s => s.Length != 0 && s.Equals(argument, StringComparison.OrdinalIgnoreCase));
-            var matches = subject is not null ? catalog.Recipes.Values.Where(r => r.Subject == subject) : branch is not null
+            var matches = all ? catalog.Recipes.Values
+                : starter ? catalog.Recipes.Values.Where(r => catalog.IsStarterRecipe(r) && CraftCatalog.HasLevelAndCharges(who, r))
+                : subject is not null ? catalog.Recipes.Values.Where(r => r.Subject == subject) : branch is not null
                 ? catalog.Recipes.Values.Where(r => VocationOf(r, r.Products.Select(p => _world.Population.ItemTemplates.GetValueOrDefault(p.Entity)).FirstOrDefault(t => t is not null)) == branch)
                 : catalog.Find(argument);
-            var recipes = matches.OrderBy(r => r.Level).ThenBy(r => r.Name).ToList();
-            if (argument.Length == 0) recipes = recipes.Where(r => RecipeOpen(catalog, who, r) && r.Level <= who.Level).ToList();
+            var recipes = matches.OrderBy(r => r.Level).ThenBy(r => r.Name).ThenBy(r => r.Id).ToList();
+            if (!all && argument.Length == 0) recipes = recipes.Where(r => RecipeOpen(catalog, who, r) && r.Level <= who.Level).ToList();
             var pages = Math.Max(1, (recipes.Count + pageSize - 1) / pageSize);
             page = Math.Min(page, pages);
-            Tell($"{recipes.Count} matching recipes, page {page} of {pages}. Use @recipes SUBJECT /PAGE to browse and @recipe ID for details.");
-            foreach (var recipe in recipes.Skip((page - 1) * pageSize).Take(pageSize)) Tell($"{recipe.Id}: {recipe.Name}, level {recipe.Level}, {recipe.Gold} gold" +
-                (RecipeOpen(catalog, who, recipe) ? "." : " (locked: master its preceding recipe, or craft at Arwic's Crafting Hall)."));
+            Tell(starter ? $"{recipes.Count} starter recipes available, page {page} of {pages}. At a forge, open the Starter tab or use @bench starter. @recipe ID shows details."
+                : $"{recipes.Count} {(all ? "catalogued" : "matching")} recipes, page {page} of {pages}. Use @recipes {(all ? "all" : "SUBJECT")} /PAGE to browse and @recipe ID for details.");
+            foreach (var recipe in recipes.Skip((page - 1) * pageSize).Take(pageSize))
+            {
+                var detail = starter ? $". Makes {string.Join(", ", recipe.Products.Select(p => _world.Population.ItemTemplates[p.Entity].Name))}" +
+                    (recipe.Ingredients.Length == 0 ? "; no ingredients needed." : ".")
+                    : !RecipeOpen(catalog, who, recipe) ? " (locked: master its preceding recipe, or craft at Arwic's Crafting Hall)."
+                    : CraftCatalog.RecipeRequirement(who, recipe) is { } requirement ? $" ({requirement})." : ".";
+                Tell($"{recipe.Id}: {recipe.Name}, level {recipe.Level}, {recipe.Gold} gold{detail}");
+            }
             return true;
         }
         if (words[0].Equals("@material", StringComparison.OrdinalIgnoreCase))
@@ -75,7 +88,8 @@ internal sealed partial class GameServer
             character.Gold -= price;
             _characters.Save();
             RefreshCraftItem(client, stack, existing);
-            client.Send(Script2002.Initialize(character)); Script2002.SendVitals(client, character);
+            RefreshPack(client, character);
+            Script2002.SendVitals(client, character);
             Tell($"Bought {amount} {template.Name} for {price} gold; this stack now holds {stack.Quantity}.");
             return true;
         }
@@ -91,7 +105,8 @@ internal sealed partial class GameServer
         if (words[0].Equals("@recipe", StringComparison.OrdinalIgnoreCase))
         {
             Tell($"Recipe {chosen.Id}: {chosen.Name}, level {chosen.Level}, {chosen.Gold} gold. " +
-                (RecipeOpen(catalog, who, chosen) ? catalog.Unlocked(who, chosen) ? "Unlocked." : "Open here at the Crafting Hall." : "Locked: master its preceding recipe, or craft at Arwic's Crafting Hall."));
+                (chosen.UnavailableReason is { } unavailable ? $"Unavailable: {unavailable}."
+                    : RecipeOpen(catalog, who, chosen) ? catalog.Unlocked(who, chosen) ? "Unlocked." : "Open here at the Crafting Hall." : "Locked: master its preceding recipe, or craft at Arwic's Crafting Hall."));
             if (chosen.Ingredients.Length > 0)
                 Tell("Ingredients: " + string.Join("; ", chosen.Ingredients.Select(i => $"{i.Amount} {i.Description}")) + ". Only items in the backpack count.");
             if (chosen.Products.Length > 0)
@@ -109,6 +124,10 @@ internal sealed partial class GameServer
     {
         var catalog = _world!.Population.Crafting;
         void Tell(string message) => client.Send(Script2002.Chat(message, 8));
+        if (chosen.UnavailableReason is { } unavailable)
+        { Tell($"{chosen.Name} {unavailable}. Nothing was spent."); return ErrorType.Craft_ActionFailed; }
+        // A recipe that makes one of several things (the Legions Practice recipes) draws it now, by its table's weights.
+        chosen = chosen.Drawn(SteadyCrafting ? new Random(1) : Random.Shared);
         if (chosen.Operation.Kind == CraftKind.Mine) return UseMiningRecipe(client, chosen);
         if (!CraftStation(client, out var crafter)) return ErrorType.Craft_ActionFailed;
         if (DateTimeOffset.UtcNow < crafter.CraftReadyAt) { Tell("Wait a moment before crafting again."); return ErrorType.Craft_ActionsLocked; }
@@ -141,7 +160,12 @@ internal sealed partial class GameServer
         // Vocations, failure rolls and mutations (CraftingVocations.cs, 0.4.75).
         var productTemplate = chosen.Products.Select(p => _world.Population.ItemTemplates.GetValueOrDefault(p.Entity)).FirstOrDefault(t => t is not null);
         var vocation = VocationOf(chosen, productTemplate);
-        var vocationLevel = VocationLevel(crafter.VocationXp.GetValueOrDefault(vocation));
+        // A Legions recipe's skill is the game's own craft skill (NativeCraft.cs, build 227): its level rolls the failure and the
+        // mutation, and it is what the craft teaches (the Craft tab shows it); the other recipes keep their vocation.
+        var nativeSkill = chosen.CraftSkillId != 0 ? catalog.NativeSkills.GetValueOrDefault(chosen.CraftSkillId) : null;
+        var vocationLevel = nativeSkill is not null ? crafter.CraftSkills.GetValueOrDefault(nativeSkill.Id)?.Level ?? 0
+            : VocationLevel(crafter.VocationXp.GetValueOrDefault(vocation));
+        var skillName = nativeSkill?.Name ?? vocation;
         var forge = NearForge(crafter);
         var communal = forge is not null && CraftedAtForge(forge, crafter);
         var failChance = FailurePercent(vocationLevel, chosen.Level, forge is not null);
@@ -156,17 +180,19 @@ internal sealed partial class GameServer
         }
         if (failed)
         {
-            var lesson = TeachVocation(crafter, vocation, (chosen.Level + 10) / 2);
+            var lesson = nativeSkill is not null ? TeachCraftSkill(client, crafter, nativeSkill.Id, NativeCraft.RecipeExperience(nativeSkill, chosen, true))
+                : TeachVocation(crafter, vocation, (chosen.Level + 10) / 2);
+            if (nativeSkill is null) PoolCraftExperience(client, crafter, (chosen.Level + 10) / 2);
             crafter.CraftReadyAt = DateTimeOffset.UtcNow.AddSeconds(2);
             _characters.Save();
             foreach (var input in gone) client.Send(DestroyObject(input.Id, input.InstanceFor(crafter)));
             foreach (var input in changed) RefreshCraftItem(client, input, true);
-            client.Send(Script2002.Initialize(crafter));
-            Tell($"The craft of {chosen.Name} failed ({failChance}% at your {vocation} level {vocationLevel}{(forge is not null ? ", halved at the forge" : "")}): " +
+            RefreshPack(client, crafter);
+            Tell($"The craft of {chosen.Name} failed ({failChance}% at your {skillName} level {vocationLevel}{(forge is not null ? ", halved at the forge" : "")}): " +
                  $"half of each material was spent and nothing made.{(lesson is not null ? " " + lesson : "")}");
             Log.Info($"Crafting: {crafter.Name} failed recipe {chosen.Id} ({failChance}%).");
             CraftEffect(client, crafter, CraftFailEffect);
-            if (lesson is not null) CraftEffect(client, crafter, CraftLevelUpEffect);
+            if (lesson is not null && nativeSkill is null) CraftEffect(client, crafter, CraftLevelUpEffect); // TeachCraftSkill shows its own
             return ErrorType.Craft_RecipeFailed;
         }
         crafter.Gold -= chosen.Gold;
@@ -175,7 +201,7 @@ internal sealed partial class GameServer
             for (var count = 0u; count < product.Quantity; count++)
             {
                 var output = CraftCopy(crafter, _world.Population.ItemTemplates[product.Entity]);
-                if (chosen.Operation.Kind == CraftKind.Create) output.Name = chosen.Name;
+                if (chosen.Operation.Kind == CraftKind.Create && chosen.CraftSkillId == 0) output.Name = chosen.Name;
                 output.NativeName = null; output.CraftedRecipe = chosen.Id;
                 output.CraftedBy = crafter.Name;
                 output.CraftQuality = chosen.Operation.Kind == CraftKind.Create ? chosen.Quality : 0;
@@ -226,15 +252,19 @@ internal sealed partial class GameServer
         crafter.CraftReadyAt = DateTimeOffset.UtcNow.AddSeconds(2);
         var learned = new List<CraftRecipe>();
         if (before < CraftCatalog.MasteryCount && crafter.CraftProgress[chosen.Id] >= CraftCatalog.MasteryCount)
-            foreach (var next in chosen.Unlocks.Where(catalog.Recipes.ContainsKey))
+            foreach (var next in chosen.Unlocks.Where(catalog.InitiallyLocked.Contains))
                 if (crafter.KnownRecipes.Add(next)) learned.Add(catalog.Recipes[next]);
         _characters.Save();
         foreach (var input in removed) client.Send(DestroyObject(input.Id, input.InstanceFor(crafter)));
         foreach (var input in changed) RefreshCraftItem(client, input, true);
         if (target is not null) RefreshCraftItem(client, target, true);
         foreach (var output in made) RefreshCraftItem(client, output, false);
-        client.Send(Script2002.Initialize(crafter)); Script2002.SendVitals(client, crafter);
-        var taught = TeachVocation(crafter, vocation, (uint)((chosen.Level + 10) * (communal ? 1.25 : 1)));
+        RefreshPack(client, crafter);
+        Script2002.SendVitals(client, crafter);
+        var taught = nativeSkill is not null
+            ? TeachCraftSkill(client, crafter, nativeSkill.Id, (ulong)(NativeCraft.RecipeExperience(nativeSkill, chosen, false) * (communal ? 1.25 : 1)))
+            : TeachVocation(crafter, vocation, (uint)((chosen.Level + 10) * (communal ? 1.25 : 1)));
+        if (nativeSkill is null) PoolCraftExperience(client, crafter, (uint)((chosen.Level + 10) * (communal ? 1.25 : 1)));
         _characters.Save();
         Tell((specialResult ?? $"Crafted {chosen.Name}: {made.Count} item(s).") + $" Practice {Math.Min(CraftCatalog.MasteryCount, crafter.CraftProgress[chosen.Id])}/{CraftCatalog.MasteryCount}." +
              (properties.Count > 0 ? $" Its 2002 mutation: {string.Join(", ", properties.Distinct())}." : "") +
@@ -244,7 +274,7 @@ internal sealed partial class GameServer
             Tell($"You mastered {chosen.Name}." + (learned.Count > 0 ? " Unlocked: " + string.Join(", ", learned.Select(r => $"{r.Name} ({r.Id})")) + "." : ""));
         Log.Info($"Crafting: {crafter.Name} made recipe {chosen.Id}, using {plan.Values.Sum(q => (long)q)} units and {chosen.Gold} gold.");
         CraftEffect(client, crafter, mutated.Count > 0 ? CraftSuccessHighEffect : properties.Count > 0 || communal ? CraftSuccessMidEffect : CraftSuccessLowEffect);
-        if (taught is not null) CraftEffect(client, crafter, CraftLevelUpEffect);
+        if (taught is not null && nativeSkill is null) CraftEffect(client, crafter, CraftLevelUpEffect); // TeachCraftSkill shows its own
         return 0;
     }
 
@@ -304,14 +334,14 @@ internal sealed partial class GameServer
 
     private static uint CraftWeaponBonus(SavedCharacter who) => (uint)(who.Items.FirstOrDefault(i => i.Equipped == 0x40)?.Bonus ?? 0); // crafted quality and treasure grade
 
-    // In 6330 the argument lists predate the later spinner and recipe DataId.
-    private void AddCraftIngredient(Connection client, ulong itemId, uint ordinal, uint recipeId)
+    private void AddCraftIngredient(Connection client, ulong itemId, uint ordinal, uint recipeId, uint? spinner = null)
     {
-        var recipe = NativeCraftRecipe(recipeId);
+        var recipe = NativeCraftRecipe(recipeId, spinner.HasValue)?.AtLevel(spinner);
         var item = client.Playing!.Items.FirstOrDefault(i => i.Id == itemId);
         var index = recipe is null ? -1 : Array.IndexOf(recipe.SlotOrdinals, ordinal);
         var ingredient = index < 0 ? null : recipe!.Ingredients[index];
         var error = recipe is null ? ErrorType.Craft_InvalidRecipe
+            : recipe.UnavailableReason is not null ? ErrorType.Craft_ActionFailed
             : ingredient is null ? ErrorType.Craft_MissingOrdinal
             : item is null || !ingredient.Accepts(item) ? ErrorType.Craft_InvalidIngredients
             : (ulong)item.Quantity * ingredient.Rating(item) < ingredient.Amount ? ErrorType.Craft_NotEnoughQuantity
@@ -319,6 +349,7 @@ internal sealed partial class GameServer
         client.Send(Script2002.Call(0x82060016, Script2002.Build(data =>
         {
             Script2002.Integer(data, (uint)error);
+            if (spinner is { } value) Script2002.Integer(data, value);
             Script2002.Identity(data, itemId);
             Script2002.Integer(data, ordinal);
             Script2002.Integer(data, recipeId);
@@ -339,15 +370,28 @@ internal sealed partial class GameServer
         var recipeId = data.ReadUInt32();
         data.BaseStream.Position = start;
         var error = ErrorType.Craft_InvalidRecipe;
-        if (NativeCraftRecipe(recipeId) is { } recipe)
+        var usesDataId = recipeId >> 24 == 0x6F;
+        var slotEnd = usesDataId ? recipeOffset - 8 : recipeOffset;
+        var hasSpinner = false;
+        uint? spinner = null;
+        if (usesDataId && slotEnd >= start)
         {
-            var slots = ReadCraftSlots(data, recipeOffset, recipe.SlotOrdinals);
-            if (slots is null)
+            data.BaseStream.Position = slotEnd;
+            hasSpinner = data.ReadUInt32() == 1;
+            // The level the crafter chose with the Craft tab's spinner: a dynamic ingredient's amount follows it (CraftRecipe.AtLevel).
+            if (hasSpinner) spinner = data.ReadUInt32();
+            data.BaseStream.Position = start;
+        }
+        if ((!usesDataId || hasSpinner) && NativeCraftRecipe(recipeId, usesDataId) is { } listed)
+        {
+            var recipe = listed.AtLevel(spinner);
+            if (recipe.UnavailableReason is not null) error = Craft(client, recipe);
+            else if (ReadCraftSlots(data, slotEnd, listed.SlotOrdinals) is { } slots) error = Craft(client, recipe, slots);
+            else
             {
                 error = ErrorType.Craft_InvalidIngredients;
-                client.Send(Script2002.Chat("Fill the recipe's ingredient slots with items from your backpack.", 8));
+                client.Send(Script2002.Chat($"Fill the ingredient slots for {recipe.Name}: {string.Join(", ", recipe.Ingredients.Select(i => $"{i.Amount} {i.Description}"))}. Nothing was spent.", 8));
             }
-            else error = Craft(client, recipe, slots);
         }
         client.Send(Script2002.Call(0x8206001C, Script2002.Build(reply =>
         {
@@ -367,8 +411,10 @@ internal sealed partial class GameServer
         if (objects != 1 || end - data.BaseStream.Position < 24 || data.ReadUInt32() == Script2002.Null ||
             data.ReadUInt32() != 0x44000100 || data.ReadUInt32() != 0 || data.ReadUInt32() != 0xFFFF0008)
             return null;
+        // The slots the game filled: every one of the recipe's, or fewer when the chosen level leaves some ingredients out (the
+        // recipe at that level then asks for what it still needs: CraftCatalog.Plan).
         var count = data.ReadUInt32() & 0xFFFF;
-        if (count != ordinals.Length || end - data.BaseStream.Position != 12 * count + 4) return null;
+        if (count > ordinals.Length || end - data.BaseStream.Position != 12 * count + 4) return null;
         var slots = new Dictionary<uint, ulong>(ordinals.Length);
         for (var i = 0; i < count; i++)
         {
@@ -379,53 +425,120 @@ internal sealed partial class GameServer
         return data.ReadUInt32() == 0 ? slots : null;
     }
 
-    private CraftRecipe? NativeCraftRecipe(uint id) =>
-        id < FirstArmouryRecipe ? _world?.Population.Crafting.Recipes.GetValueOrDefault(id) : null;
+    private CraftRecipe? NativeCraftRecipe(uint id, bool usesDataId)
+    {
+        var recipe = _world?.Population.Crafting.Recipes.GetValueOrDefault(id);
+        return usesDataId ? recipe is { CraftSkillId: not 0 } ? recipe : null
+            : id < FirstArmouryRecipe ? recipe : null;
+    }
 
-    private uint[]? _nativeCraftRecipes;
-
+    /// <summary>
+    /// The Craft tab's registry, a quarter second after the scene is ready. On by default since build 227: the real game showed the
+    /// game's craft skills with it (10 December 2026, under MODAC2_EXP=craftregistry, which the launcher does not set).
+    /// MODAC2_EXP=nocraftregistry or MODAC2_DIAG_OMIT=craftrecipes leave it out.
+    /// </summary>
     private void StartCraftKnowledge(Connection client)
     {
-        if (_world is null || Omitted("craftrecipes")) return;
-        _nativeCraftRecipes ??= _world.Population.Crafting.Recipes.Keys.Where(id => id < FirstArmouryRecipe).Order().ToArray();
-        client.NextCraftRecipe = 0;
+        if (_world?.Population.Crafting.NativeSkills.Count is not > 0 || Omitted("craftrecipes") ||
+            Experiment.Has("nocraftregistry")) return;
         client.CraftRecipesAt = Elapsed + 0.25f;
     }
 
     private void TickCraftKnowledge(Connection client, float elapsed)
     {
-        if (client.NextCraftRecipe < 0 || _nativeCraftRecipes is not { } recipes ||
-            elapsed < Math.Max(client.CraftRecipesAt, client.KeepSceneUntil) || client.OutstandingPackets >= 32) return;
-
-        // AddRecipe runs the client's native insertion handler once per recipe. Give it time to draw and process input between batches.
-        const int batchSize = 12;
-        if (client.NextCraftRecipe == 0 && Environment.GetEnvironmentVariable("MODAC2_CRAFT_GRAPH") == "1")
-            SendExperimentalCraftRegistry(client, recipes);
-        var end = Math.Min(recipes.Length, client.NextCraftRecipe + batchSize);
-        for (var i = client.NextCraftRecipe; i < end; i++)
+        if (client.CraftRecipesAt == 0 || elapsed < Math.Max(client.CraftRecipesAt, client.KeepSceneUntil) ||
+            client.OutstandingPackets >= 32 || client.Playing is not { } character || _world is null) return;
+        client.CraftRecipesAt = 0;
+        // Every craft skill known (level 1), so the Craft tab lists them all and every recipe under them (NativeCraft.KnowAll).
+        if (NativeCraft.KnowAll(character, _world.Population.Crafting) is > 0 and var learnt)
         {
-            var id = recipes[i];
-            client.Send(Script2002.Call(0x8206001B, Script2002.Build(data => Script2002.Integer(data, id))));
+            _characters.Save();
+            Log.Info($"Crafting: {character.Name} now knows {learnt} more craft skill(s) at level 1, so the Craft tab lists them all.");
         }
-        client.CraftRecipesAt = elapsed + 0.1f;
-        client.NextCraftRecipe = end < recipes.Length ? end : -1;
-        if (client.NextCraftRecipe < 0) Log.Info($"Crafting: {recipes.Length} recipes sent to {client.Playing!.Name}'s Craft tab.");
+        client.Send(NativeCraft.Registry(_world.Population.Crafting, character));
+        client.CraftRegistrySent = true;
+        Script2002.SendCraftExperience(client, character);
+        // No recipe book at the arrival any more (10 December 2026, your "the book to not be on the floor, for it to work in the
+        // crafts section of the UI"): the Craft tab lists every recipe itself. @recipebook still opens the book on request.
     }
 
-    // The 6330 registry graph produced crashes on exit in real-client testing. It is available only for diagnostics.
-    private static void SendExperimentalCraftRegistry(Connection client, uint[] recipes)
+    /// <summary>
+    /// The Craft tab's raise (the 7160 game's 0x8206002E: the skill's data ID; AC2RE's RequestRaiseCraftSkill is 0x82060022): the
+    /// skill's next level from the free pool (NativeCraft.Raise). The skill's record is sent back either way, so the tab shows what is so.
+    /// </summary>
+    private void RaiseCraftSkill(Connection client, uint skillId)
     {
-        var records = new List<Script2002.Heap>
+        if (client.Playing is not { } who || _world is null) return;
+        void Tell(string line) => client.Send(Script2002.Chat(line, 8));
+        if (!_world.Population.Crafting.NativeSkills.TryGetValue(skillId, out var skill))
         {
-            Script2002.Object(0x1D2, Script2002.Ref(2), Script2002.Ref(3)),
-            Script2002.Native(0x11, new[] { 0x02000000u | (uint)recipes.Length }
-                .Concat(recipes.SelectMany((id, i) => new[] { id, (uint)i + 4 })).ToArray()),
-            Script2002.Native(1, 0x02000000),
-        };
-        foreach (var id in recipes)
-            records.Add(Script2002.Object(0x1D9, Script2002.Int(id), (0, 0xC3), (0xBFF00000, 0xCD),
-                Script2002.Int(0), Script2002.Int(0), Script2002.Int(uint.MaxValue),
-                (0, 0xC3), (0xBFF00000, 0xCD), Script2002.Int(uint.MaxValue)));
-        client.Send(Script2002.Call(0x82060019, Script2002.Build(data => Script2002.Graph(data, records.ToArray()))));
+            Tell("That craft skill is not part of this world's crafting.");
+            Log.Info($"Crafting: {who.Name} asked to raise unknown craft skill 0x{skillId:X8}.");
+            return;
+        }
+        var refused = NativeCraft.Raise(who, skill, out var fromPool, out var fromSkills);
+        if (refused is null) _characters.Save();
+        if (client.CraftRegistrySent) client.Send(NativeCraft.SkillUpdate(who, skill));
+        Script2002.SendCraftExperience(client, who);
+        if (fromSkills > 0) Script2002.SendExperience(client, who); // the unspent skill experience the raise used
+        var level = who.CraftSkills.GetValueOrDefault(skill.Id)?.Level ?? 0;
+        if (refused is not null) { Tell(refused); return; }
+        var paid = fromSkills == 0 ? $"{fromPool:#,0} from your free craft pool"
+            : fromPool == 0 ? $"{fromSkills:#,0} of your unspent skill experience"
+            : $"{fromPool:#,0} from your free craft pool and {fromSkills:#,0} of your unspent skill experience";
+        Tell($"Your {skill.Name} is now level {level} ({(fromPool + fromSkills == 0 ? "no cost" : paid)})." + (level < skill.MaximumLevel
+            ? $" The next level takes {skill.Cost(level):#,0}; your free craft pool holds {who.AvailableCraftExperience:#,0} and your unspent skill experience {who.AvailableExperience:#,0}."
+            : " That is its highest level."));
+        Log.Info($"Crafting: {who.Name} raised {skill.Name} to level {level} ({fromPool} from the pool, {fromSkills} skill experience; " +
+                 $"{who.AvailableCraftExperience} left in the pool, {who.AvailableExperience} unspent).");
+        CraftEffect(client, who, CraftLevelUpEffect);
+    }
+
+    /// <summary>
+    /// A gathering action's lesson for the game's craft skill of that name (Butchery, Mining: Iron, ...): its default table at the
+    /// thing's level (a beast's), or else at the skill's own level (the game's daily amounts are about 90 such lessons at each level).
+    /// </summary>
+    private string? TeachGatheringSkill(Connection client, SavedCharacter who, string skillName, uint? level = null)
+    {
+        if (_world?.Population.Crafting.NativeSkills.Values.FirstOrDefault(s => s.Name == skillName) is not { } skill) return null;
+        var at = level ?? who.CraftSkills.GetValueOrDefault(skill.Id)?.Level ?? 1;
+        return TeachCraftSkill(client, who, skill.Id, skill.DefaultAt(Math.Max(1, at)));
+    }
+
+    /// <summary>The game's craft skill a mining stone teaches, by the tool that suits it.</summary>
+    private static string MiningSkillOf(MineKind kind) => kind.BestTool switch
+    {
+        "Pickaxe" => "Mining: Iron", "Chisel" => "Mining: Crystal", "Mattock" => "Mining: Stone", _ => "Mining: Wood",
+    };
+
+    /// <summary>
+    /// The engine's own recipes (the vocations) also fill the Craft tab's free pool in a Legions world: a fifth of the experience they
+    /// teach (at least 1), so crafting at the Hall pays for raising the game's craft skills.
+    /// </summary>
+    private void PoolCraftExperience(Connection client, SavedCharacter who, uint amount)
+    {
+        if (_world?.Population.Crafting.NativeSkills.Count is not > 0 || amount == 0) return;
+        var taught = ServerRules.Current.ScaleCraftExperience(amount); // the world's craft experience rate (rules.json)
+        who.TotalCraftExperience += taught;
+        who.AvailableCraftExperience += Math.Max(1, taught / 5);
+        if (client.Playing == who) Script2002.SendCraftExperience(client, who);
+    }
+
+    /// <summary>
+    /// Craft experience for using one of the game's craft skills (NativeCraft.Learn), with the Craft tab's record and stats; a line
+    /// for the chat, or null when nothing was taught.
+    /// </summary>
+    private string? TeachCraftSkill(Connection client, SavedCharacter who, uint skillId, ulong experience)
+    {
+        if (_world is null || experience == 0 || !_world.Population.Crafting.NativeSkills.TryGetValue(skillId, out var skill)) return null;
+        var lesson = NativeCraft.Learn(who, skill, experience, DateTimeOffset.UtcNow);
+        if (lesson.Earned == 0) return null;
+        if (client.CraftRegistrySent && client.Playing == who) client.Send(NativeCraft.SkillUpdate(who, skill));
+        if (client.Playing == who) Script2002.SendCraftExperience(client, who);
+        var level = who.CraftSkills.GetValueOrDefault(skill.Id)?.Level ?? 0;
+        if (lesson.LevelsGained > 0) CraftEffect(client, who, CraftLevelUpEffect);
+        return $"{skill.Name}: +{lesson.Earned} craft experience ({lesson.ToSkill} toward level {Math.Min(level + 1, skill.MaximumLevel)}, {lesson.ToPool} to your free pool" +
+            (lesson.Percent < 100 ? $"; learning at {lesson.Percent}% after today's practice" : "") + ")." +
+            (lesson.LevelsGained > 0 ? $" {skill.Name} is now level {level}!" : "");
     }
 }

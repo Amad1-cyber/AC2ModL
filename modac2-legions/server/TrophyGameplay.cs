@@ -100,7 +100,7 @@ internal sealed partial class GameServer
     {
         var words = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0 || client.Playing is not { } character) return false;
-        if (words.Length == 2 && words[0].Equals("@trophy", StringComparison.OrdinalIgnoreCase) && _devCommands)
+        if (words.Length == 2 && words[0].Equals("@trophy", StringComparison.OrdinalIgnoreCase) && DevFor(client))
         {
             _trophyForced = words[1].ToLowerInvariant() switch { "always" => true, "never" => false, _ => null };
             client.Send(Script2002.Chat($"Trophies: {(_trophyForced is null ? $"{TrophyChance:P0} of kills" : _trophyForced == true ? "every kill of a trophy's kind" : "none")} (development aid).", 8));

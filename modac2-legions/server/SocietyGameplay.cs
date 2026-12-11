@@ -107,7 +107,7 @@ internal sealed partial class GameServer
         // The item leaves one pack and a copy with a new identity enters the other (the receiver's game makes it its own).
         giver.Items.Remove(item);
         giverClient.Send(DestroyObject(item.Id, item.InstanceFor(giver)));
-        giverClient.Send(Script2002.Initialize(giver));
+        RefreshPack(giverClient, giver); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         var received = new SavedItem
         {
             Id = NextCharacterItemId(character), Entity = item.Entity, Visual = item.Visual, Implement = item.Implement, Mask = item.Mask,
@@ -120,7 +120,7 @@ internal sealed partial class GameServer
         character.Items.Add(received);
         _characters.Save();
         client.Send(Script2002.Item(character, received));
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         client.Send(Script2002.Chat($"You take {received.Name} from {giver.Name}.", 8));
         giverClient.Send(Script2002.Chat($"{character.Name} takes your {item.Name}.", 8));
         Log.Info($"Trade: {giver.Name} gave {item.Name} to {character.Name}.");

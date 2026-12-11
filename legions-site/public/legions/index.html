@@ -62,14 +62,33 @@
   <section id="join">
     <h2>Join the Legions world</h2>
     <ol class="steps">
-      <li>Install your copy of Asheron's Call 2: Legions (client 2.0.20.7160). AC2ModL finds it in <code>C:\Program Files (x86)\Turbine\Asheron's Call 2 - Legions</code>; if it is elsewhere, choose its folder in the launcher's SETUP tab.</li>
+      <li>Install your copy of Asheron's Call 2: Legions (client 2.0.20.7160). AC2ModL finds it in <code>C:\Program Files (x86)\Turbine\Asheron's Call 2 - Legions</code>; if it is elsewhere, choose its folder in the launcher's Settings (the SETUP tab in older versions).</li>
       <li>Install Microsoft's <strong>.NET 10 Desktop Runtime</strong> (x64), free from <a href="https://dotnet.microsoft.com/download/dotnet/10.0" rel="noopener noreferrer">dotnet.microsoft.com</a>. Windows offers it when you first open AC2ModL if it is missing.</li>
       <li>Download AC2ModL above and keep it in a folder you can write to (Documents or Desktop, not Program Files). It is a single program with no installer.</li>
-      <li>Open it and check that the world is online. New here? Press <strong>Register a new account</strong> (or <a href="#register">register on this page</a>) and choose an account name and a PIN code. Then press <strong>Play Legions</strong> and sign in with that name and PIN.</li>
+      <li>Open it and check that the world is online. New here? Press <strong>Register an account…</strong> (or <a href="#register">register on this page</a>) and choose an account name and a PIN code. Then press <strong>Play Legions</strong> and sign in with that name and PIN.</li>
       <li>Keep AC2ModL open while you play. If the game shows a Configuration window, press OK; connecting can take about 30 seconds.</li>
     </ol>
     <p>If the status at the top says the world is offline, its host PC is not serving it right now. Try again later.</p>
     <p class="small">SHA-256 of the download: <code id="app-sha">shown once the release list loads</code></p>
+    <p>To play on a world another player hosts, press <strong>Join a private world…</strong> in AC2ModL and type its address and server code (or paste its join link). Each world keeps its own accounts and PIN codes.</p>
+  </section>
+
+  <section id="host">
+    <h2>Host your own world</h2>
+    <p>The <strong>Legions Server Tool</strong> runs a Legions world of your own, with your own rules: the max level, the experience rates, how new characters start, how many players and characters, who makes accounts and who may use the test commands. A world can start from the Legions world as it comes or from a World Craft 3 world: save it with World Craft 3's <strong>Save to AC2Worlds…</strong> and the tool lists it, and <strong>Load world…</strong> puts another one into a world you already host.</p>
+    <p>Open it to this PC, your home network, the internet by IP address (a forwarded port or a rented server), or the internet through a Cloudflare tunnel. Its <strong>Guide</strong> tab shows each way step by step, with your own addresses and ports. Players join with AC2ModL's <strong>Join a private world…</strong>.</p>
+    <p class="cta"><a class="button" href="/legions/LegionsServerTool.zip">Download the Legions Server Tool</a>
+      <span class="meta">v1.1.0 · build 2 · 3.1 MB · Windows 10 or 11 · 64-bit · .NET 10 Desktop Runtime</span></p>
+    <p class="small">Unzip it and keep its <code>server</code> folder (the Legions world engine 1.0.9 build 239) beside <code>Legions Server Tool.exe</code>. The whole hosting guide is <code>GUIDE.md</code> in the zip. SHA-256 of the download: <code>a8509b5f778fb21e5b8961e8f7ad74f7647d4fae94f3f0fcb3fd51151df82c50</code></p>
+  </section>
+
+  <section id="worldcraft">
+    <h2>Edit your own world</h2>
+    <p><strong>MOD-AC2 World Craft 3</strong> is a 3D editor for the Legions world on your own PC: move, add and remove creatures, people, props, portals and lifestones, choose where new characters start (one <strong>P</strong> for every race), shape the land and set the climate. Save, and a running world takes the changes within about two seconds.</p>
+    <p>It edits your own world only: the one AC2ModL runs on your PC (in AC2ModL's Settings, press <strong>GET EVERYTHING MISSING</strong>, then <strong>START WORLD</strong> once) or one you host with the Legions Server Tool. It never changes the world on this site. The first time it opens a world, you choose that world's own admin account and password. <strong>Save to AC2Worlds…</strong> keeps a world you made, and the Legions Server Tool can host it.</p>
+    <p class="cta"><a class="button" href="/legions/WorldCraft3.zip">Download World Craft 3</a>
+      <span class="meta">v3.1.0 · build 4 · 0.9 MB · Windows 10 or 11 · 64-bit · .NET 10 Desktop Runtime</span></p>
+    <p class="small">Unzip it anywhere you can write to and open <code>MOD-AC2 World Craft 3.exe</code>; nothing needs installing. The whole guide is <code>GUIDE.md</code> in the zip. SHA-256 of the download: <code>d76cf088865b629ab7d235f31b413ca96827441a37baefdb27c7e427f9a63824</code></p>
   </section>
 
   <section id="register">

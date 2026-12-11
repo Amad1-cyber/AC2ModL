@@ -142,6 +142,17 @@ internal sealed class SavedCharacter
     public Dictionary<uint, uint> CraftProgress { get; set; } = new();
     public HashSet<uint> KnownRecipes { get; set; } = new();
     public DateTimeOffset CraftReadyAt { get; set; }
+    /// <summary>
+    /// The Legions craft skills (NativeCraft.cs, build 227), by skill data ID: each one's level, the craft experience it holds toward its
+    /// next level, and what it earned since <see cref="CraftLearningResetAt"/> (its learning rate falls as that grows). A skill not here is level 0.
+    /// </summary>
+    public Dictionary<uint, SavedCraftSkill> CraftSkills { get; set; } = new();
+    /// <summary>All craft experience ever earned (the game's TotalCraftXP, 64-bit stat 1000).</summary>
+    public ulong TotalCraftExperience { get; set; }
+    /// <summary>The free pool (AvailableCraftXP, 64-bit stat 1001): a fifth of all craft experience, spent by the Craft tab's raise on any skill.</summary>
+    public ulong AvailableCraftExperience { get; set; }
+    /// <summary>When the day's craft learning starts over: 22 hours after the first craft experience earned since the last time.</summary>
+    public DateTimeOffset CraftLearningResetAt { get; set; }
     public ulong NextItemSequence { get; set; }
     public bool StarterGearGranted { get; set; }
     public bool StarterPotionGranted { get; set; }
@@ -216,6 +227,16 @@ internal sealed class ActiveHunt
 {
     public uint Kills { get; set; }
     public DateTimeOffset StartedAt { get; set; }
+}
+
+/// <summary>One Legions craft skill of a character (the game's CraftSkillRecord): see <see cref="NativeCraft"/>.</summary>
+internal sealed class SavedCraftSkill
+{
+    public uint Level { get; set; }
+    /// <summary>Craft experience put toward the next level (the record's m_uliAvailableCraftXP).</summary>
+    public ulong Experience { get; set; }
+    /// <summary>Craft experience earned in this skill since the day's learning last started over (m_uliXPEarnedToday).</summary>
+    public ulong EarnedToday { get; set; }
 }
 
 internal sealed class SavedItem
@@ -391,7 +412,11 @@ internal sealed class SavedItem
 /// <summary>Characters kept in one JSON file.</summary>
 internal sealed class CharacterStore
 {
-    public const int PerAccount = 5;
+    /// <summary>The game's character screen holds five characters an account.</summary>
+    public const int DefaultPerAccount = 5;
+
+    /// <summary>Characters an account may have on this world: five, or fewer when the world's rules.json says so (ServerRules.cs).</summary>
+    public static int PerAccount => ServerRules.Current.MaxCharactersPerAccount is > 0 and var most ? Math.Min(most, DefaultPerAccount) : DefaultPerAccount;
 
     private readonly string _path;
     private readonly List<SavedCharacter> _characters;
@@ -452,10 +477,12 @@ internal sealed class CharacterStore
             if (KingslandScale.Enabled) { character.StartHealth = start.Health; character.StartVigor = start.Vigor; }
             character.AvailableExperience = start.Experience; character.StartWeapon = start.Weapon.ToString();
             character.Gold = start.Gold; // once, here: 35 to 75 pyreal gold
+            if (ServerRules.Current.StartGold > 0) character.Gold = ServerRules.Current.StartGold; // the world's own start (rules.json)
             character.Health = character.HealthCap; character.Vigor = character.VigorCap;
             Log.Info($"{name} is made: maximum health {character.HealthCap}, vigor {character.VigorCap}, {start.Experience} experience to " +
-                     $"spend on skills, a {start.Weapon.ToString().ToLowerInvariant()} to start with, and {start.Gold} pyreal gold.");
+                     $"spend on skills, a {start.Weapon.ToString().ToLowerInvariant()} to start with, and {character.Gold} pyreal gold.");
         }
+        else if (ServerRules.Current.StartGold > 0) character.Gold = ServerRules.Current.StartGold;
         _characters.Add(character);
         Save();
         return (CharGenResponse.Ok, character);
@@ -490,6 +517,7 @@ internal sealed class CharacterStore
         character.GroundItems = new();
         character.DeathCorpses = new();
         character.CraftProgress = new(); character.KnownRecipes = new(); character.CraftReadyAt = default;
+        character.CraftSkills = new(); character.TotalCraftExperience = 0; character.AvailableCraftExperience = 0; character.CraftLearningResetAt = default;
         character.Kingdom = ""; character.Patron = 0; character.AllegianceExperiencePassed = 0;
         Save();
     }
@@ -575,7 +603,8 @@ internal sealed class CharacterListReply(string account, List<CharacterEntry> ch
             Wire2002.WriteEntry(data, entry);
         data.Write(0u); // no deleted characters
         data.Write(0u); // status
-        data.Write((uint)CharacterStore.PerAccount);
+        // The slots the character screen shows: the world's limit, or more when the account already has more (a limit lowered later).
+        data.Write((uint)Math.Max(CharacterStore.PerAccount, characters.Count));
         data.Write(account);
         data.Write(false); // useTurbineChat
         data.Write(true);  // hasLegions: local Legions variant, unlocks the Legions races

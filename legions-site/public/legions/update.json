@@ -1,23 +1,35 @@
 {
-    "app": "AC2ModL",
-    "version": "1.7.0",
-    "build": 10,
-    "file": "AC2ModL.exe",
-    "published": "2026-12-10",
-    "released": "10 December 2026",
-    "notes": [
-        "New: AC2ModL now updates the Legions world engine too. When the site has a newer engine than the one on this PC, UPDATE WORLD appears at the top of the window (and UPDATE on the engine's row in SETUP). Stop the world first; the download is checked before it is installed.",
-        "Legions world engine 1.0.9 (build 223): crafting recipes are read from the Legions data (672 recipes in 16 subjects), 20 retail item properties are read, placed vendors keep the Legions store groups, and 150 retail hunt quests are in play. These are built and checked against the data, and still wait to be confirmed in the game.",
-        "After an update, the desktop shortcut is renamed for the new version and build.",
-        "The restoration list is brought up to date: crafting recipes are no longer at zero."
-    ],
-    "url": "/legions/AC2ModL.exe",
-    "size": 503415,
-    "sha256": "27c21586b272e6883b9adc5baa1f75619d13f78b1db26a607928f86d397bf7a5",
-    "engine": {
-        "url": "/legions/legions-world-engine.zip",
-        "size": 2948496,
-        "sha256": "4ae7c35f1d18f77810f4f4d950a3ce8edc85e1408d5d19da0fe39d45079ba1a2",
-        "version": "1.0.9.223"
-    }
+    "app":  "AC2ModL",
+    "version":  "1.7.0",
+    "build":  17,
+    "file":  "AC2ModL.exe",
+    "published":  "2026-12-10",
+    "released":  "10 December 2026",
+    "publishedAt":  "2026-12-10T20:09:07.8606554+00:00",
+    "notes":  [
+                  "AC2ModL 1.7.0 build 17 goes with the Legions world engine 1.0.9 build 233, whose Craft tab shows every recipe of every craft subject in the game. After this update, press UPDATE WORLD when AC2ModL offers it so your world runs build 233.",
+                  "AC2ModL 1.7.0 build 16: a private world on your own network is found by itself. Joining your own world from the PC or home network that hosts it now works whatever address you type, even its public address (most routers do not let a PC reach its own public address).",
+                  "When a private world does not answer, AC2ModL says what to check: is the world started in Legions Server Tool, with the tool still open? A public address also needs its port forwarded to the host PC. A wrong server code is named as such.",
+                  "Legions Server Tool 1.1.0 build 2: worlds saved with World Craft 3\u0027s Save to AC2Worlds (the AC2Worlds folder on your desktop) are listed when you make a new world, and LOAD WORLD puts one into a world you already host (a running world takes it within 2 seconds).",
+                  "Legions world engine 1.0.9 build 239: no more game crash after finishing a quest. Handing in a quest (its items taken, its reward given) re-sent the whole session start, and the game closed at its next scene, such as the next portal; now only the backpack is updated. Cooking, glyphs and gifts between players are fixed the same way. Builds 235 to 238 are included: healing spells, quest items, creatures fighting where you can see them, and vendors standing on the ground. Use UPDATE WORLD to install it; hosts using the Legions Server Tool can download it again for the new engine."
+              ],
+    "url":  "/legions/AC2ModL.exe",
+    "size":  523425,
+    "sha256":  "79744649203ff687fdef9d09eacdaab8ff710bd8b8cc8b7615999fe08c6f4419",
+    "engine":  {
+                   "url":  "/legions/legions-world-engine.zip",
+                   "size":  3049113,
+                   "sha256":  "00b5017f137959f158cc3494b6f7a7e92456987b51127838754e0ba9da5f1769",
+                   "version":  "1.0.9.239",
+                   "publishedAt":  "2026-12-11T00:11:08.0704839+00:00"
+               },
+    "serverTool":  {
+                       "url":  "/legions/LegionsServerTool.zip",
+                       "version":  "1.1.0",
+                       "build":  2,
+                       "size":  3253126,
+                       "sha256":  "a8509b5f778fb21e5b8961e8f7ad74f7647d4fae94f3f0fcb3fd51151df82c50",
+                       "engine":  "1.0.9.239",
+                       "publishedAt":  "2026-12-11T00:11:08.0704839+00:00"
+                   }
 }

@@ -42,8 +42,16 @@ internal sealed partial class GameServer
             case 0x82060006 when size == 28:
                 AddCraftIngredient(client, Identity(), Integer(), Integer());
                 break;
+            case 0x82060006 when size == 36:
+                var spinner = Integer();
+                AddCraftIngredient(client, Identity(), Integer(), Integer(), spinner);
+                break;
             case 0x82060012:
                 ExecuteCraftRequest(client, data);
+                break;
+            // The Craft tab's raise in the 7160 game (CCraftSystem -> WM_Craft:30 -> 0x8206002E): the craft skill's data ID (CraftingGameplay.cs).
+            case 0x8206002E when size == 8:
+                RaiseCraftSkill(client, Integer());
                 break;
             // The game's own trade window (TradeGameplay.cs): the retail trade requests, which the 2002 game sends with the same numbers.
             case 0x8215002F when size == 12: OpenTrade(client, Identity()); break;               // OpenTradeNegotiations: the player

@@ -508,7 +508,7 @@ internal sealed partial class GameServer : IDisposable
             var account = new string(auth.accountName.Where(ch => !char.IsControl(ch)).Take(64).ToArray());
             // A banned account gets no reply: the game reports that it cannot connect.
             if (IsBanned(account, from)) return;
-            client = new Connection(++_nextId, auth.connectionSeq, account, from) { LastHeard = Elapsed };
+            client = new Connection(++_nextId, auth.connectionSeq, account, from) { LastHeard = Elapsed, ClientVersion = packet.logonHeader.clientVersion ?? "" };
             _clients[client.Id] = client;
             // The ticket (the game's --ticket option) is where a password would travel. Only its length is logged, never its contents.
             Log.Info($"Login from {from}: account '{account}', client version {packet.logonHeader.clientVersion}, " +
@@ -899,6 +899,8 @@ internal sealed partial class GameServer : IDisposable
                         client.AnnouncedToFriends = true;
                         AnnounceAllegiancePresence(shown);
                         if (!Omitted("craftlist")) StartCraftKnowledge(client);
+                        if (_world?.Population.Crafting is { AllRecipesKnown: true } crafting)
+                            client.Send(Script2002.Chat($"Your Legions Recipe Book has {crafting.Recipes.Count} catalogued recipes. Type @recipebook to reopen it or @recipes NAME to search.", 8));
                         AnnounceToFriends(client, shown, true);
                         // The server the game is connected to, in the game itself (0.4.55), on the first arrival only.
                         if (PublicAddress is { } site)
@@ -982,6 +984,7 @@ internal sealed partial class GameServer : IDisposable
             character.StarterGearGranted = true;
         }
         AttuneStartingItems(character);
+        RaiseToStartLevel(character); // the world's start level, when its rules.json sets one (ServerRulesGameplay.cs)
         // Kingsland's attributes (0.4.69): all eight at 1, and 5 points for every level already gained (a character made before).
         if (CharacterAttributes.Enabled) foreach (var name in CharacterAttributes.Names) character.Attributes.TryAdd(name, 1);
         // What was missing from the bars stays missing as Endurance and Will raise the maximums (as at a level-up).
@@ -1017,7 +1020,8 @@ internal sealed partial class GameServer : IDisposable
         client.SceneReady = false;
         client.SceneCompletionPending = true;
         client.NextForceCreateAnswer = 0;
-        client.NextCraftRecipe = -1;
+        client.CraftRecipesAt = 0;
+        client.CraftRegistrySent = false;
         client.AnnouncedToFriends = false;
         client.Attacking = false;
         client.AllegianceProfileTarget = 0;
@@ -1100,13 +1104,15 @@ internal sealed partial class GameServer : IDisposable
         client.EffectVelocity = client.EffectAcceleration = 1;
         client.StunnedUntil = client.StunImmuneUntil = 0;
         StopGathering(client, notify: false);
+        CloseCraftBench(client, tell: false);
         client.ArmedSalvagingKit = 0;
         client.SalvagePick = 0;
         client.SalvageConfirm = 0;
         client.Playing = null;
         client.SceneReady = false;
         client.SceneCompletionPending = false;
-        client.NextCraftRecipe = -1;
+        client.CraftRecipesAt = 0;
+        client.CraftRegistrySent = false;
         if (wasOnline) AnnounceAllegiancePresence(character);
         client.ForgetScene();
         client.ShopActor = 0; client.ShopExpiresAt = 0;

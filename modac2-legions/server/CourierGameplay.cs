@@ -9,7 +9,7 @@ internal sealed partial class GameServer
 {
     private void ActivateCourierQuests()
     {
-        if (_world is null || _world.Population.Glyphs.Template is null) return;
+        if (_world is null || _world.Population.QuestToken is null) return;
         var path = Path.Combine(AppContext.BaseDirectory, "content", "couriers.json");
         if (!File.Exists(path)) return;
         try
@@ -43,7 +43,7 @@ internal sealed partial class GameServer
 
     private SavedItem NewCourierParcel(SavedCharacter who, HuntQuest quest)
     {
-        var model = _world!.Population.Glyphs.Template!;
+        var model = _world!.Population.QuestToken!;
         return new SavedItem { Id = NextCharacterItemId(who), Entity = VaultGlyphs.GlyphEntity, Visual = model.Visual,
             Icon = model.Icon, Mask = 0, Name = quest.Item, Quest = quest.Id, Authored = true,
             Text = quest.Id >> 24 == 0x4D ? $"Deliver this parcel to {quest.ReceiverName}. Bound to the courier; it cannot be sold, traded or dropped."

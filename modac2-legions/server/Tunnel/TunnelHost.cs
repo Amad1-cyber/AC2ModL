@@ -21,8 +21,11 @@ namespace MODAC2.Server;
 /// </para>
 /// </summary>
 internal sealed class TunnelHost(int httpPort, string token, IPAddress serverAddress, int serverPort, bool passwords = false, string dataPath = "",
-    string bind = "127.0.0.1", (string Token, Func<string, IReadOnlyList<string>> Run)? admin = null, int lanPort = 0)
+    string bind = "127.0.0.1", (string Token, Func<string, IReadOnlyList<string>> Run)? admin = null, int lanPort = 0, bool wanOpen = false)
 {
+    // wanOpen (--wan on, the Legions Server Tool's WAN, IP address and rented-server hosting): the lanPort listener also takes players
+    // from the internet, at a port the host forwards (or a server's public address). Their sign-in is the same: the join token, then
+    // the account's PIN code, with the same limits on failures and new accounts per address.
     /// <summary>Where a cloud world takes the host's commands (POST, one line, <c>Authorization: Bearer</c> the admin token).</summary>
     public const string AdminPath = "/h";
 
@@ -44,6 +47,9 @@ internal sealed class TunnelHost(int httpPort, string token, IPAddress serverAdd
 
     /// <summary>How many players are signed in right now (through the tunnel or on this network).</summary>
     internal int OnlineCount() { lock (_online) return _online.Values.Sum(); }
+
+    /// <summary>How many accounts are signed in right now (one however many connections it holds): the world's player limit counts these.</summary>
+    private int AccountsOnline() { lock (_online) return _online.Count; }
 
     /// <summary>Which of the named accounts are signed in right now (2 December 2026, your "add players online addition to the player" and the Player's friends list).</summary>
     internal List<string> OnlineAmong(IEnumerable<string> names)
@@ -213,8 +219,11 @@ internal sealed class TunnelHost(int httpPort, string token, IPAddress serverAdd
             Log.Warn($"Could not listen for players on this network (TCP {lanPort}): {ex.Message}. They join through www.mod-ac2.net as before.");
             return;
         }
-        Log.Info($"LAN play: players on this network join directly at TCP {lanPort}, found by a broadcast on UDP {LanDiscovery.DiscoveryPort} " +
-                 "(if Windows Firewall asks, allow it for private networks).");
+        Log.Info(wanOpen
+            ? $"Direct play: players on this network and on the internet join at TCP {lanPort} (forward that TCP port to this PC for the internet; " +
+              $"players on this network also find it by a broadcast on UDP {LanDiscovery.DiscoveryPort})."
+            : $"LAN play: players on this network join directly at TCP {lanPort}, found by a broadcast on UDP {LanDiscovery.DiscoveryPort} " +
+              "(if Windows Firewall asks, allow it for private networks).");
         using var stop = cancel.Register(listener.Stop);
         while (!cancel.IsCancellationRequested)
         {
@@ -233,7 +242,8 @@ internal sealed class TunnelHost(int httpPort, string token, IPAddress serverAdd
             try
             {
                 tcp.NoDelay = true;
-                if ((tcp.Client.RemoteEndPoint as IPEndPoint)?.Address is not { } remote || !LanDiscovery.IsPrivate(remote)) return; // this network only
+                // This network only, unless the host opened the port to the internet (wanOpen).
+                if ((tcp.Client.RemoteEndPoint as IPEndPoint)?.Address is not { } remote || (!wanOpen && !LanDiscovery.IsPrivate(remote))) return;
                 var from = (remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4() : remote).ToString();
                 if (_addresses.Blocked(from, DateTime.UtcNow) is { } wait)
                 {
@@ -397,6 +407,14 @@ internal sealed class TunnelHost(int httpPort, string token, IPAddress serverAdd
         if (messaging && !known)
             return await Refuse($"Account '{account}' has no password on this world yet. Join the world with it once (press Play) to choose one, then the messenger opens.",
                                 $"account '{account}' asked for the messenger without a password.");
+        // The world's own rules (rules.json, ServerRules.cs): who makes accounts, and how many players may be in at once. An account
+        // already playing may still come in (a second connection, or a rejoin after a dropped one).
+        if (!known && !changing && !messaging && !ServerRules.Current.RegistrationOpen)
+            return await Refuse($"Account '{account}' is not on this world yet, and its host adds the accounts. Ask the host for an account and its PIN code.",
+                                $"account '{account}' has no PIN code and this world's host adds the accounts (rules.json).");
+        if (!changing && !messaging && ServerRules.Current.MaxPlayers > 0 && !InGame(account) && AccountsOnline() >= ServerRules.Current.MaxPlayers)
+            return await Refuse($"The world is full: {ServerRules.Current.MaxPlayers} players are in it. Try again in a while.",
+                                $"account '{account}' was turned away: the world is full ({ServerRules.Current.MaxPlayers} players, rules.json).");
         if (!known && !MayChoose(account, entry))
             return await Refuse($"Account '{account}' already has characters on this world but no password yet. Ask the host to use " +
                                 "Password reset for it in Host controls, then join again; your password will be set then.",

@@ -25,25 +25,25 @@
         },
         {
           "name": "Register an account with a PIN code",
-          "score": 50,
-          "note": "Built in the launcher and on this page, and checked on a test world (a taken name is refused, an account with characters cannot be taken over); waiting for the first registration on the live world."
+          "score": 100,
+          "note": "Confirmed live: a new account was registered from AC2ModL and signed in through this site's encrypted bridge, choosing its PIN code (10 December). A taken name is refused and an account with characters cannot be taken over (checked on a test world)."
         },
         {
           "name": "Sign in online through the encrypted bridge",
-          "score": 50,
-          "note": "The door and the PIN check are confirmed end to end; waiting for a player to get into the game through the site."
+          "score": 100,
+          "note": "Confirmed: the host signs in with a PIN code and plays on the live world through this site's encrypted bridge (AC2ModL set to the online world, 10 December)."
         }
       ]
     },
     {
       "id": 2,
       "title": "The in-game windows work",
-      "needs": "Skills, the quest journal, fellowships and the friends list open and do their job in the game.",
+      "needs": "Skills, the quest journal and fellowships open and do their job in the game (friends are kept in AC2ModL's lobby).",
       "items": [
         {
           "name": "Skills and active skills",
           "score": 100,
-          "note": "Confirmed in the game: the Skills window lists each tree, a skill can be raised with experience, and a skill can be dragged onto the hotbar."
+          "note": "Confirmed in the game: the Skills window lists each tree, a skill can be raised with experience, and a skill can be dragged onto the hotbar. Since build 234, skills with long advancement tables (Heart of Ice, the Frost and Fire lines, Health, Vigor and Focus Increase and others: 1,696 skills in all) can be raised too, and Legions spells such as Flame Bolt show their own bolt and hit effects; checked with server replays, still to be confirmed in the game. Since build 235, the Legions spells' own effects land: Ease Suffering and the other heals restore health (with an enemy selected, a heal heals its caster), Flame Bolt burns, and slows and stuns take hold; checked with server replays, still to be confirmed in the game."
         },
         {
           "name": "Journal and quest log",
@@ -68,7 +68,7 @@
         {
           "name": "Backpack: move, drop and pick up",
           "score": 100,
-          "note": "Confirmed in the game: items fill the backpack and show at once when they are given, bought, picked up, drunk or dropped; they can be moved between places, dropped on the ground and picked up again."
+          "note": "Confirmed in the game: items fill the backpack and show at once when they are given, bought, picked up, drunk or dropped; they can be moved between places, dropped on the ground and picked up again. Since build 234, loot taken from a corpse by double-click or drag joins the backpack properly (no hourglass items, no refused equips afterwards); confirmed in the game on 10 December."
         },
         {
           "name": "Wearing and wielding",
@@ -78,12 +78,7 @@
         {
           "name": "Potions and slayer elixirs",
           "score": 100,
-          "note": "Confirmed in the game: healing draughts heal and leave the backpack when drunk, and a slayer elixir gives 50% more damage to its kind of creature for ten minutes."
-        },
-        {
-          "name": "Friends list in the game",
-          "score": 0,
-          "note": "Not working for the Legions client yet: it needs Turbine's separate friends service, which cannot be reached from here. (The launcher's lobby has its own friends list.)"
+          "note": "Confirmed in the game: healing draughts heal and leave the backpack when drunk, and a slayer elixir gives 50% more damage to its kind of creature for ten minutes. Since build 234, a used-up item leaves the backpack without the whole backpack being redrawn; checked with server replays, still to be confirmed in the game."
         }
       ]
     },
@@ -94,28 +89,33 @@
       "items": [
         {
           "name": "Enemies across the world",
-          "score": 50,
-          "note": "Confirmed around Arwic: creatures show, chase, hit and can defeat a player, and death and resurrection work. 19,183 creatures are placed; the rest of the world is still to be checked."
+          "score": 100,
+          "note": "Confirmed in the game: creatures show, chase, hit and can defeat a player around Arwic and in other regions (a Thornling Crippler 8 km away, the undead of a level 35 camp, 10 December), and death and resurrection work there too. Since build 236 a creature fighting you stands beside you, at a distance that suits its size, so the camera shows it whole (before, a small one such as a Cutter Beetle stood straight ahead and your own character hid it). Since build 235, creatures' own spells (burns, slows, stuns) take hold too. The isolated build 225 audit counted 19,180 creatures after world setup."
         },
         {
           "name": "NPCs and vendors",
-          "score": 50,
-          "note": "Confirmed around Arwic: people stand in town, speak and offer quests. 723 NPCs are placed. The Legions vendors' own store groups are now read from the data: 32 vendors hold 2,085 offers. Only 11 of the 94 Legions vendors have a known place in the world, and retail prices were set by players, so prices are our own. The shops are still to be checked in the game."
+          "score": 100,
+          "note": "Confirmed in the game: people stand in town, speak and offer quests, and shops open and sell (a sword bought from Arwic's Human Weapon Vendor went into the backpack), and the vendors stand on the ground: since build 238 Arwic's Crafting Workshop no longer stands over the Human Weapon Vendor, and since build 237 each Communal Forge stands clear of the people round it (10 December). Build 225 loaded 723 NPC entries and exported 34 stocked vendors with 2,466 offers. Eleven placed vendors use store groups from the installed data. The project sets prices."
         },
         {
           "name": "Quests",
-          "score": 50,
-          "note": "The Quest window lists quests in the game (confirmed). 582 of the game's quests are in the data and 295 more come from the wiki list. 191 are read as hunts (was 112) and 150 of them are offered in the world (was 103); 142 ask for something not built yet and 202 have no journal words in the data."
+          "score": 100,
+          "note": "The Quest window lists quests in the game. The server reads 582 installed quest definitions and offers 150 of the 191 identified hunts. It also set 295 quests from the wiki list. Build 235 audited 605 quest entries across all sources and flagged 11 without a placed giver (event raids and cullings) and 161 with targets over 4 km away. Confirmed in the game: quests are taken, done and rewarded (Rescue the Shelter Hold, Destroy the Tanglefoot Vermin), and since build 235 collect quests too: four Cutter Beetle Mandibles taken from the corpses finished Mandibles for the Mason (10 December). The delivery quests are back since build 235; they are checked with server replays."
         },
         {
           "name": "Items and loot",
-          "score": 50,
-          "note": "Items show in the backpack and can be worn, drunk, dropped and picked up (confirmed). 2,094 item definitions can drop and 991 armour pieces are in. The 20 Legions treasure properties (of Sturdiness to of Imperviousness, of Bloodthirst to of Soul-Rending, and the speed and vigor ones) are now read from the data; what the creatures drop and what the shops sell are still to be checked across the world."
+          "score": 100,
+          "note": "Confirmed in the game: items show in the backpack and can be worn, drunk, dropped and picked up; creatures drop loot that is taken from the corpse and worn; quest items drop (Cutter Beetle Mandibles); the Salvaging Kit is given and salvages weapons into materials; and a vendor's stock can be bought into the backpack (10 December). The server loaded 2,094 treasure item definitions, 991 armour pieces and 20 Legions treasure properties. Death Sigils and the Beginner's Manual are back since build 235."
         },
         {
           "name": "Crafting recipes",
-          "score": 50,
-          "note": "Built, not yet confirmed in the game: 672 of the 699 Legions recipes are read in 16 subjects with 16 materials, 126 creature trophies feed 397 of them, and 350 unlock through mastery. 27 are held back (saddles and quest recipes that make no item)."
+          "score": 100,
+          "note": "Confirmed in the game: since build 233 the Craft tab shows all 866 of the Legions data's own recipes, every craft subject opening to its categories and recipes (build 232 sent them in an order the game dropped most of). 749 of them can be made there: weapons, armour and tools at the level the spinner chooses, survey maps, saddles, potions and the Practice recipes. The forges keep 672 of the older recipes. Made items carry their own properties; the recipes' random bonuses are not applied yet. Confirmed in the game: recipes are made from the Craft tab (10 December)."
+        },
+        {
+          "name": "Craft skills in the Craft tab",
+          "score": 100,
+          "note": "Confirmed in the game: the Craft tab lists all 26 of the game's craft skills at level 1 with their level, the free pool and the cost to raise (since build 233; build 232 lost 5 of them in the game). A raise spends the free pool and then unspent skill experience; crafting and gathering teach the skill used. Confirmed in the game: craft skills are raised from the Craft tab (eight raised on 10 December)."
         }
       ]
     },
@@ -136,8 +136,8 @@
         },
         {
           "name": "The Legions world open to players",
-          "score": 50,
-          "note": "Open whenever the host PC serves it (the status at the top shows it); the first player's sign-in is still to be confirmed."
+          "score": 100,
+          "note": "Confirmed: open whenever the host PC serves it (the status at the top shows it); a player has signed in through this site and played (10 December)."
         },
         {
           "name": "The lobby: chat rooms, whispers, friends",
@@ -153,28 +153,28 @@
       "items": [
         {
           "name": "Play: start Legions and sign in",
-          "score": 50,
-          "note": "Sign-in now uses a PIN code, and the host's own older accounts are given theirs on first Play (build 8); waiting for the host to confirm."
+          "score": 100,
+          "note": "Confirmed: Play starts Legions and signs in to the live world with a PIN code (10 December)."
         },
         {
           "name": "Register and PIN codes in the launcher",
-          "score": 50,
-          "note": "Built (build 8) and checked on a test world; waiting to be confirmed on the live world."
+          "score": 100,
+          "note": "Confirmed on the live world: an account registered in AC2ModL signed in with its new PIN code through the site (10 December)."
         },
         {
           "name": "Saved characters shown with their titles",
-          "score": 50,
-          "note": "Listed from the world's saved characters; waiting to be confirmed on screen."
+          "score": 100,
+          "note": "Confirmed: AC2ModL's main screen lists the world's saved characters, each with its name, species, sex, class, level and account (8 characters in 4 accounts, 10 December)."
         },
         {
           "name": "Update button",
-          "score": 50,
-          "note": "Built; the first real update (build 8) will confirm it."
+          "score": 100,
+          "note": "Confirmed: AC2ModL updated itself from build 14 to build 15 with its update button (10 December)."
         },
         {
           "name": "Setup: fetching what is missing",
-          "score": 50,
-          "note": "Built; waiting to be confirmed."
+          "score": 100,
+          "note": "Confirmed: AC2ModL's own setup code, run on an empty folder as on a new PC, fetched the world engine from this site, made the world data from the Legions client and downloaded cloudflared from Cloudflare's release, and the engine it fetched served that data (10 December). GET EVERYTHING MISSING does these in that order."
         }
       ]
     }

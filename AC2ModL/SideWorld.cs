@@ -52,9 +52,10 @@ internal sealed class SideWorldBridge : IDisposable
         {
             _stop = new CancellationTokenSource();
             var stop = _stop.Token;
-            // lan: false: the world is reached only through the site (or the address given), never by a broadcast on this network.
+            // lan: the site's world is reached only through the site, never by a broadcast on this network; a private world is first asked for on
+            // this network (its host's own PC and network cannot use its public address), then at the address given.
             // allowNewAccount: false: a name that does not exist is not created by signing in (REGISTER does that, with a PIN code of its own).
-            var client = new TunnelClient(endpoint, code, Port, account, password, lan: false, allowNewAccount: false);
+            var client = new TunnelClient(endpoint, code, Port, account, password, lan: IsPrivateWorld(endpoint), allowNewAccount: false);
             _running = Task.Run(() => client.RunAsync(stop));
             _ = _running.ContinueWith(_ =>
             {
@@ -78,8 +79,11 @@ internal sealed class SideWorldBridge : IDisposable
     public static Task<string?> RegisterAsync(Uri endpoint, string code, string account, string pin, CancellationToken cancel)
     {
         if (!TunnelLink.IsValidToken(code)) return Task.FromResult<string?>("The world's join code is not valid.");
-        return new TunnelClient(endpoint, code, 0, account, pin, lan: false).RegisterAsync(cancel);
+        return new TunnelClient(endpoint, code, 0, account, pin, lan: IsPrivateWorld(endpoint)).RegisterAsync(cancel);
     }
+
+    /// <summary>Whether an endpoint is a private world's (any address but www.mod-ac2.net's).</summary>
+    private static bool IsPrivateWorld(Uri endpoint) => !endpoint.Host.Equals(Site, StringComparison.OrdinalIgnoreCase);
 
     public void Stop()
     {

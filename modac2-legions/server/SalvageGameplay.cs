@@ -23,7 +23,7 @@ internal sealed partial class GameServer
 
     /// <summary>A Salvaging Kit for this character's pack, attuned, drawn as the manual is (on the Runic Talisman's definition).</summary>
     private SavedItem? NewSalvagingKit(SavedCharacter character) =>
-        _world?.Population.Glyphs.Template is { } basis
+        _world?.Population.QuestToken is { } basis
             ? new SavedItem { Id = NextCharacterItemId(character), Entity = VaultGlyphs.GlyphEntity, Visual = basis.Visual, Name = SalvagingKitName,
                               Icon = KitIcon(basis), Authored = true, Bonded = true, Quantity = 1,
                               Text = SalvagingKitWords }
@@ -169,7 +169,7 @@ internal sealed partial class GameServer
         foreach (var (material, amount) in yield)
             if (AddMaterial(client, character, material.CraftTrait, amount) is { } stack) given.Add($"{amount} {material.Name}");
         _characters.Save();
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character);
         client.Send(Script2002.Chat($"You salvage {item.Name} into {string.Join(", ", given)}.", 8));
         Log.Info($"{character.Name} salvaged {item.Name} into {string.Join(", ", given)}.");
         return true;
@@ -199,7 +199,7 @@ internal sealed partial class GameServer
             character.SalvageKitGiven = true;
             _characters.Save();
             client.Send(Script2002.Item(character, kit));
-            client.Send(Script2002.Initialize(character));
+            RefreshPack(client, character);
         }
         var item = named ?? character.Items.FirstOrDefault(i => i.Id == client.SalvagePick);
         if (item is null) client.Send(Script2002.Chat("Select an item in your pack or say @salvage NAME to preview its materials.", 8));

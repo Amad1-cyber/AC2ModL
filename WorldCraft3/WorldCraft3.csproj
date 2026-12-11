@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MOD-AC2 World Craft 3: the 3D world editor for Asheron's Call 2: Legions worlds. It is World Craft 1 (the Fallen Kings editor) with the same
+       panels, tools and world document, pointed at the Legions world the AC2ModL launcher hosts. The world document and the engine's
+       reading of it (MODAC2.WorldCraft) come from the Legions engine copy, so editor and server always agree on the file. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WorldCraft3</RootNamespace>
+    <AssemblyName>MOD-AC2 World Craft 3</AssemblyName>
+    <Product>MOD-AC2 World Craft 3</Product>
+    <AssemblyTitle>MOD-AC2 World Craft 3</AssemblyTitle>
+    <Description>The 3D world editor for Asheron's Call 2: Legions worlds</Description>
+    <ApplicationIcon>Assets\worldcraft3.ico</ApplicationIcon>
+    <StartupObject>WorldCraft3.Program</StartupObject>
+    <VersionPrefix>3.1.0</VersionPrefix>
+    <BuildNumber>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\build.number').Trim())</BuildNumber>
+    <FileVersion>$(VersionPrefix).$(BuildNumber)</FileVersion>
+    <InformationalVersion>$(VersionPrefix)+build.$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Where the Legions engine copy lives (the AC2ModL launcher installs and hosts it there). -->
+    <!-- In the AC2ModL repository the engine's source sits beside this folder; elsewhere the installed engine folder is used. -->
+    <LegionsEngine Condition="'$(LegionsEngine)' == '' and Exists('$(MSBuildThisFileDirectory)..\modac2-legions\shared\MODAC2.WorldCraft.csproj')">$(MSBuildThisFileDirectory)..\modac2-legions</LegionsEngine>
+    <LegionsEngine Condition="'$(LegionsEngine)' == ''">$(LOCALAPPDATA)\AC2ModL\servers\modac2-legions</LegionsEngine>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(LegionsEngine)\shared\MODAC2.WorldCraft.csproj" />
+    <ProjectReference Include="$(LegionsEngine)\third_party\ac2re\src\AC2RE-master\src\AC2RE.Definitions\AC2RE.Definitions.csproj" />
+    <Resource Include="Assets\worldcraft3.ico" Link="worldcraft3.ico" />
+    <InternalsVisibleTo Include="WorldCraft3Tests" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+</Project>

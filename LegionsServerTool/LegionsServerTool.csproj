@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Legions Server Tool: a player hosts their own Asheron's Call 2: Legions world, with their own rules, for this PC, their
+       network, the internet by IP address, or a Cloudflare tunnel. A separate program from AC2ModL (its players join with AC2ModL's
+       "Join a private world"); it shares AC2ModL's look (Theme.xaml, Hint.cs) and its Windows data protection (Dpapi.cs). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LegionsServerTool</RootNamespace>
+    <AssemblyName>Legions Server Tool</AssemblyName>
+    <Product>Legions Server Tool</Product>
+    <AssemblyTitle>Legions Server Tool</AssemblyTitle>
+    <Description>Host your own Asheron's Call 2: Legions world, with your own rules</Description>
+    <ApplicationIcon>..\AC2ModL\Assets\ac2modl.ico</ApplicationIcon>
+    <Version>1.1.0</Version>
+    <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)build.number').Trim())</BuildNumber>
+    <FileVersion>$(Version).$(BuildNumber)</FileVersion>
+    <InformationalVersion>$(Version)+build.$(BuildNumber)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Resource Include="..\AC2ModL\Assets\ac2modl.ico" Link="Assets\ac2modl.ico" />
+    <Page Include="..\AC2ModL\Theme.xaml" Link="Theme.xaml" />
+    <Compile Include="..\AC2ModL\Hint.cs" Link="Shared\Hint.cs" />
+    <Compile Include="..\AC2ModL\Dpapi.cs" Link="Shared\Dpapi.cs" />
+    <None Include="GUIDE.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

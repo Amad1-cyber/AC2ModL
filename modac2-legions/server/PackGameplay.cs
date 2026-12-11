@@ -56,6 +56,8 @@ internal sealed record PackRequest(uint Function, byte[] Bytes, ulong Source, ul
             if (moved is not null)
             {
                 SetId(36, Source); SetId(8, Target);
+                // The 7160 MoveItem_Done adds splitItemId to the target's list (0 adds nothing); a split's new stack has its own id.
+                SetId(28, moved.Id); SetWord(23, whole ? 1u : 0u);
                 SetWord(24, destination, 4);
                 SetWord(38, moved.Visual);
                 SetWord(47, contain ? 1u : 0u);

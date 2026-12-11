@@ -27,8 +27,10 @@ internal static class WState
     /// <summary>
     /// Reads every member of a record, or null when it is not laid out as expected.
     /// The first member holds the record's own words; the others are looked up by id.
+    /// <paramref name="nativeWords"/> is how many words of a native member are kept: a Legions craft table of 150 levels (64-bit
+    /// numbers) needs about 300, more than the 256 every other reader keeps.
     /// </summary>
-    public static List<WStateMember>? Read(byte[] bytes)
+    public static List<WStateMember>? Read(byte[] bytes, int nativeWords = MaxNativeWords)
     {
         try
         {
@@ -65,7 +67,7 @@ internal static class WState
                     HeapObjectManager.read(data, (NativeType)native);
                     var end = data.BaseStream.Position;
                     data.BaseStream.Position = start;
-                    raw = Enumerable.Range(0, (int)Math.Min(MaxNativeWords, (end - start) / 4)).Select(_ => data.ReadUInt32()).ToArray();
+                    raw = Enumerable.Range(0, (int)Math.Min(nativeWords, (end - start) / 4)).Select(_ => data.ReadUInt32()).ToArray();
                     data.BaseStream.Position = end;
                 }
                 var length = data.ReadUInt32();

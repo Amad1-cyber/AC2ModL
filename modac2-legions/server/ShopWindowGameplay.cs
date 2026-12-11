@@ -56,6 +56,7 @@ internal sealed partial class GameServer
     private void OpenShopWindow(Connection client, WorldActor vendor)
     {
         if (_world is null || client.Playing is null) return;
+        CloseCraftBench(client, tell: false);
         CloseShopWindow(client, tell: false);
         var offers = vendor.StoreOffers.Select((offer, index) => (Offer: offer, Index: index))
             .Where(o => _world.Population.ItemTemplates.ContainsKey(o.Offer.Definition) && o.Offer.Remaining > 0)
@@ -200,7 +201,8 @@ internal sealed partial class GameServer
         if (character.Items.Count(i => i.Equipped == 0) >= Backpack.Capacity) { RejectLoot(client, request, "Your backpack is full."); return true; }
         var offer = vendor.StoreOffers[entry.Offer];
         if (offer.Remaining == 0) { RejectLoot(client, request, "That offer is sold out until the next restock."); return true; }
-        if (!_world.Population.ItemTemplates.TryGetValue(offer.Definition, out var template) || !double.IsFinite(offer.Price) || offer.Price < 1)
+        if (!_world.Population.ItemTemplates.TryGetValue(offer.Definition, out var template) ||
+            !double.IsFinite(offer.Price) || offer.Price < 1 || offer.Price > uint.MaxValue)
         { RejectLoot(client, request, "That stock item is not supported by the server."); return true; }
         var price = ShopPrice(offer);
         if (character.Gold < price) { RejectLoot(client, request, $"You need {price} gold to buy {offer.Name}."); return true; }
@@ -223,10 +225,10 @@ internal sealed partial class GameServer
         client.Send(Script2002.Item(character, owned));
         if (request.MoveData is not null) client.Send(Script2002.LootMoved(request, owned, (uint)packSlot));
         if (request.UseTarget is { } target) client.Send(Script2002.ItemUsed(character.Id, itemId, target));
-        client.Send(DestroyObject(itemId));
         client.ShopItems.Remove(itemId);
         if (vendor.StoreOffers[entry.Offer].Remaining > 0) ShowShopItem(client, vendor, entry.Offer);
         client.Send(Script2002.OpenedLoot(vendor.Id, client.ShopItems.Keys));
+        client.Send(DestroyObject(itemId));
         if (request.MoveData is null) RefreshPack(client, character);
         Script2002.SendVitals(client, character);
         client.Send(Script2002.Chat($"Bought {owned.Name} for {price} gold.{(owned.Bonded ? " It is attuned to you." : "")}", 8));
@@ -246,12 +248,8 @@ internal sealed partial class GameServer
             client.Send(Script2002.ItemUsed(character.Id, itemId, useTarget)); // the game's use finished, as a buy's is
             return true;
         }
-        var source = (uint)client.ShopItems.Keys.ToList().IndexOf(itemId);
-        var target = (uint)character.Items.Count(item => item.Equipped == 0);
-        HandleShopWindowRequest(client, new LootRequest(0x820E0036, client.ShopWindowVendor, character.Id, itemId) {
-            SourceSlot = source, TargetSlot = target, UseTarget = useTarget,
-            MoveData = Script2002.CorpsePickup(character.Id, client.ShopWindowVendor, itemId, source, target)
-        });
+        // A double-click is a use request. Complete it and refresh the backpack after the item is created.
+        HandleShopWindowRequest(client, new LootRequest(0x820E0036, client.ShopWindowVendor, character.Id, itemId) { UseTarget = useTarget });
         return true;
     }
 

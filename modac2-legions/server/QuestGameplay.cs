@@ -67,7 +67,7 @@ internal sealed partial class GameServer
             SavedItem? parcel = null;
             if (next.Kind == QuestGoal.Delivery)
             {
-                if (character.Items.Count(i => i.Equipped == 0) >= PackRoom || _world.Population.Glyphs.Template is null)
+                if (character.Items.Count(i => i.Equipped == 0) >= PackRoom || _world.Population.QuestToken is null)
                 { client.Send(Script2002.Chat("Make room in your backpack before accepting the courier parcel.")); return true; }
                 parcel = NewCourierParcel(character, next); character.Items.Add(parcel);
             }
@@ -152,7 +152,7 @@ internal sealed partial class GameServer
             client.Send(Script2002.Item(character, glyph));
             given.Add(glyph.Name);
         }
-        if (quest.RewardGlyphs.Length > 0) client.Send(Script2002.Initialize(character));
+        if (quest.RewardGlyphs.Length > 0) RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         var rewards = string.Join(", ", given);
         // Persist the reward, pass-up, story progress and Kingdom Points in one save.
         experience = AwardExperience(client, character, experience, save: false);
@@ -249,7 +249,7 @@ internal sealed partial class GameServer
     /// </summary>
     private bool DropQuestItem(Connection client, SavedCharacter owner, WorldActor creature)
     {
-        if (_world?.Population.Glyphs.Template is not { } model) return false;
+        if (_world?.Population.QuestToken is not { } model) return false;
         foreach (var id in owner.ActiveHunts.Keys)
         {
             var quest = _world.Population.HuntQuests.FirstOrDefault(candidate => candidate.Id == id);
@@ -285,7 +285,7 @@ internal sealed partial class GameServer
             character.Items.Remove(item);
             client.Send(DestroyObject(item.Id, item.InstanceFor(character)));
         }
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
     }
 
     /// <summary>A copy of an installed item definition into the pack (a quest's reward), as loot is made.</summary>
@@ -309,7 +309,7 @@ internal sealed partial class GameServer
         else if (template.Authored) { item.Authored = true; item.Text = template.Text; }
         character.Items.Add(item);
         client.Send(Script2002.Item(character, item));
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         return item;
     }
 

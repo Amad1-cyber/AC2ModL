@@ -14,14 +14,14 @@ internal sealed partial class GameServer
     /// </summary>
     private bool HandleDevCommand(Connection client, string text)
     {
-        if (!_devCommands || client.Playing is not { } character) return false;
+        if (!DevFor(client) || client.Playing is not { } character) return false;
         var command = text.Trim();
         // @xp N: earn N experience, as a kill would give it.
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 2 && words[0].Equals("@xp", StringComparison.OrdinalIgnoreCase))
         {
             if (!uint.TryParse(words[1], out var amount) || amount == 0) client.Send(Script2002.Chat("Use @xp followed by a whole number, e.g. @xp 500."));
-            else { var given = AwardExperience(client, character, amount); client.Send(Script2002.Chat($"You are given {given} experience (development aid).", 8)); }
+            else { var given = AwardExperience(client, character, amount, rated: false); client.Send(Script2002.Chat($"You are given {given} experience (development aid).", 8)); }
             return true;
         }
         // @qtest SPEC (MODAC2_EXP=qtest only): a standalone quest update in the layout variant SPEC (QuestJournalWire.WriteVariant), to find the 7160 layout.
@@ -58,7 +58,8 @@ internal sealed partial class GameServer
         {
             var standing = Position(character);
             var floor = _world?.Population.Surfaces.Ground(standing);
-            client.Send(Script2002.Chat($"You stand at cell 0x{standing.Cell:X8} ({standing.X:0.0}, {standing.Y:0.0}, {standing.Z:0.00}); the server's floor there is " +
+            Log.Info($"@pos: {character.Name} at cell 0x{standing.Cell:X8} ({standing.X:0.00}, {standing.Y:0.00}, {standing.Z:0.00}) facing {standing.Heading}.");
+            client.Send(Script2002.Chat($"You stand at cell 0x{standing.Cell:X8} ({standing.X:0.0}, {standing.Y:0.0}, {standing.Z:0.00}) facing {standing.Heading}; the server's floor there is " +
                 $"{(floor is { } f && f.Cell == standing.Cell ? $"{f.Z:0.00} ({standing.Z - f.Z:+0.0;-0.0} m from you)" : "not known in that room")} (development aid).", 8));
             return true;
         }
@@ -241,7 +242,7 @@ internal sealed partial class GameServer
             var goal = PlayerProgression.ForNumber(wantedLevel);
             if (character.Experience >= goal.Experience)
             { client.Send(Script2002.Chat($"You are level {character.Level} already (development aid).", 8)); return true; }
-            var given = AwardExperience(client, character, (uint)Math.Min(uint.MaxValue, goal.Experience - character.Experience));
+            var given = AwardExperience(client, character, (uint)Math.Min(uint.MaxValue, goal.Experience - character.Experience), rated: false);
             client.Send(Script2002.Chat($"You are given {given} experience: level {character.Level} (development aid).", 8));
             Log.Info($"{character.Name} is level {character.Level} (development aid).");
             return true;
@@ -611,7 +612,7 @@ internal sealed partial class GameServer
             var packAt = (uint)character.Items.Count(i => i.Equipped == 0);
             HandleShopWindowRequest(client, new LootRequest(0x820E0036, client.ShopWindowVendor, character.Id, shownId) {
                 SourceSlot = windowAt, TargetSlot = packAt,
-                MoveData = Script2002.CorpsePickup(character.Id, client.ShopWindowVendor, shownId, windowAt, packAt) });
+                MoveData = Script2002.CorpsePickup(character.Id, client.ShopWindowVendor, shownId, windowAt, packAt, client.LegionsClient) });
             return true;
         }
         // @benchtake N: the crafting bench window's Nth recipe taken, as dragging it to the pack does (the real-game check, 0.4.91).
@@ -625,7 +626,7 @@ internal sealed partial class GameServer
             var recipePackAt = (uint)character.Items.Count(i => i.Equipped == 0);
             HandleBenchWindowRequest(client, new LootRequest(0x820E0036, client.BenchForge, character.Id, recipeItem) {
                 SourceSlot = recipeAt, TargetSlot = recipePackAt,
-                MoveData = Script2002.CorpsePickup(character.Id, client.BenchForge, recipeItem, recipeAt, recipePackAt) });
+                MoveData = Script2002.CorpsePickup(character.Id, client.BenchForge, recipeItem, recipeAt, recipePackAt, client.LegionsClient) });
             return true;
         }
         // @benchtab N: the bench window's Nth tab (1 to 6), double-clicked.

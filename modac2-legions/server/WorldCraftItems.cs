@@ -25,7 +25,7 @@ internal sealed partial class GameServer
         RemoveEventCreature(id);
         state.Actor.Instance = state.Actor.Instance == ushort.MaxValue ? (ushort)1 : (ushort)(state.Actor.Instance + 1);
         client.Send(Script2002.Item(who, item));
-        client.Send(Script2002.Initialize(who));
+        RefreshPack(client, who);
         client.Send(Script2002.Chat($"Picked up {template.Name}.", 8));
         return true;
     }

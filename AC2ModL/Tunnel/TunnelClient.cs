@@ -41,6 +41,23 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
         _peak = 0; _answers = 0;
     }
 
+    /// <summary>Why the last connection was not made, as the log gave it (REGISTER, which watches no log, returns it).</summary>
+    private string? _unreached;
+
+    /// <summary>
+    /// A private world that did not answer at its address (and was not found on this network): most often its world is not started, or its
+    /// tool was closed (the 10 December log: 10.0.0.63:9450 "Unable to connect" after the host's world had stopped). A public address also needs
+    /// its port forwarded; a private (LAN) one does not.
+    /// </summary>
+    private string NothingAnswered(string why)
+    {
+        var text = $"Nothing answered at {endpoint.Authority} ({why}). Is the world started in Legions Server Tool, with the tool still open?";
+        var lanAddress = IPAddress.TryParse(endpoint.Host.Trim('[', ']'), out var ip) && LanDiscovery.IsPrivate(ip);
+        return endpoint.Scheme == "ws" && !lanAddress
+            ? text + " Players outside the host's network also need that port forwarded to the host PC (the tool's guide shows how)."
+            : text;
+    }
+
     private ClientWebSocket NewSocket()
     {
         var socket = new ClientWebSocket();
@@ -55,8 +72,11 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
     /// </summary>
     private async Task<(ClientWebSocket? Socket, int Code, string Route)> ConnectSocketAsync(CancellationToken cancel)
     {
-        if (lan && endpoint.Host.Equals(TunnelLink.SiteHost, StringComparison.OrdinalIgnoreCase) &&
-            await LanDiscovery.FindAsync(token, TimeSpan.FromMilliseconds(700), cancel) is { } near)
+        // A private world (any address but the site's) is asked for on this network too, whatever address was typed: from the host's own PC or
+        // network its public address usually goes nowhere (most routers do not loop a connection to their own public address back inside; the
+        // 10 December log: its own public address and port "Unable to connect" from the host's own PC while its world was up), and the broadcast finds it.
+        var site = endpoint.Host.Equals(TunnelLink.SiteHost, StringComparison.OrdinalIgnoreCase);
+        if (lan && await LanDiscovery.FindAsync(token, TimeSpan.FromMilliseconds(700), cancel) is { } near)
         {
             var direct = NewSocket();
             try
@@ -65,13 +85,14 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
                 limit.CancelAfter(TimeSpan.FromSeconds(4));
                 await direct.ConnectAsync(near, limit.Token);
                 Log.Info($"[progress:transport] Direct connection on your network established ({near.Host}).");
+                if (!site) Log.Info($"Found the world on your network at {near.Authority}; joining it there directly.");
                 return (direct, 0, "LAN");
             }
             catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or HttpRequestException or IOException)
             {
                 direct.Dispose();
                 if (cancel.IsCancellationRequested) return (null, 0, "");
-                Log.Info($"The host on your network did not take the connection ({ex.GetType().Name}); joining through {TunnelLink.SiteHost}.");
+                Log.Info($"The host on your network did not take the connection ({ex.GetType().Name}); joining through {(site ? TunnelLink.SiteHost : endpoint.Authority)}.");
             }
         }
         // Three tries (Networking grade 3): a connection that fails once on a busy or wandering network (Wi-Fi, a tunnel reconnecting) usually works the next
@@ -92,10 +113,14 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
                 var refused = ex.Message.Contains("403");
                 if (refused || attempt == 3)
                 {
-                    Log.Warn(refused ? "The host refused the connection. Is the join link complete and current?" : $"Could not reach the online world: {ex.Message}");
+                    _unreached = site
+                        ? refused ? "The host refused the connection. Is the join link complete and current?" : $"Could not reach the online world: {ex.Message}"
+                        : refused ? $"The world at {endpoint.Authority} turned the connection away: check the world's code with its host."
+                        : NothingAnswered(ex.Message);
+                    Log.Warn(_unreached);
                     return (null, 1, "");
                 }
-                Log.Info($"The online world did not answer yet ({ex.Message}); trying again.");
+                Log.Info($"{(site ? "The online world" : $"The world at {endpoint.Authority}")} did not answer yet ({ex.Message}); trying again.");
                 try { await Task.Delay(TimeSpan.FromSeconds(attempt * 1.5), cancel); }
                 catch (OperationCanceledException) { return (null, 0, ""); }
             }
@@ -309,7 +334,7 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
         if (newPassword.Length is < AccountPasswords.MinLength or > AccountPasswords.MaxLength)
             return $"Choose a password of {AccountPasswords.MinLength} to {AccountPasswords.MaxLength} characters.";
         var (opened, failure, route) = await ConnectSocketAsync(cancel);
-        if (opened is null) return failure == 0 ? "Cancelled." : "Could not reach the world. Is it online?";
+        if (opened is null) return failure == 0 ? "Cancelled." : _unreached ?? "Could not reach the world. Is it online?";
         using var socket = opened;
         try
         {
@@ -355,7 +380,7 @@ internal sealed partial class TunnelClient(Uri endpoint, string token, int local
         if (password.Length is < AccountPasswords.MinLength or > AccountPasswords.MaxLength)
             return $"Choose a code of {AccountPasswords.MinLength} to {AccountPasswords.MaxLength} characters.";
         var (opened, failure, route) = await ConnectSocketAsync(cancel);
-        if (opened is null) return failure == 0 ? "Cancelled." : "Could not reach the world. Is it online?";
+        if (opened is null) return failure == 0 ? "Cancelled." : _unreached ?? "Could not reach the world. Is it online?";
         using var socket = opened;
         try
         {

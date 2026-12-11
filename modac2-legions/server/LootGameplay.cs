@@ -17,7 +17,9 @@ internal readonly record struct LootRequest(uint Function, ulong Container, ulon
 
     public static bool LooksLikeLoot(uint function, byte[] bytes) =>
         function is Open or Close or TakeAll or Transmute ||
-        function == Take && bytes.Length >= 88 && Word(bytes, 24) == 42 && (Word(bytes, 84) >> 16) == 0x8140;
+        function == Take && bytes.Length >= 88 && Word(bytes, 24) == 42 && (Word(bytes, 84) >> 16) == 0x8140 ||
+        // The Legions game's drag out of a corpse: its 51-word InvMoveDesc from a 0x8140… container (fromId, words 16-17).
+        function == Take && Script2002.IsLegionsMove(bytes) && (Word(bytes, 28 + 17 * 4) >> 16) == 0x8140;
 
     public static bool TryRead(uint function, byte[] bytes, out LootRequest request)
     {
@@ -59,6 +61,7 @@ internal readonly record struct LootRequest(uint Function, ulong Container, ulon
             return true;
         }
 
+        if (function == Take && Script2002.IsLegionsMove(bytes)) return TryReadLegionsTake(function, bytes, out request);
         // One 42-word InvMoveDesc (not the later client's 51). Graph ids belong to the client and vary per request.
         if (function != Take || bytes.Length != 240 || !Words(bytes, 0, [5, 1]) || Word(bytes, 8) is 0 or uint.MaxValue ||
             !Words(bytes, 12, [0x44000100, 0, 0x01F80000, 42]) || bytes[238] != 0 || bytes[239] != 0) return false;
@@ -83,6 +86,26 @@ internal readonly record struct LootRequest(uint Function, ulong Container, ulon
         request = new LootRequest(function, source, owner, item) {
             SourceSlot = fields[1], TargetSlot = fields[9], MoveData = (byte[])bytes.Clone()
         };
+        return true;
+    }
+
+    /// <summary>
+    /// A Legions drag of one item out of a corpse into the pack (engine 1.0.9.234; until then the Legions game's 51-word move was read
+    /// as a pack move and refused): AC2RE's InvMoveDesc, read as PackRequest reads it: targetId 2, targetSlot 11, fromId 16, quantity
+    /// 26, fromSlot 39, itemId 44. Only a whole item from another container into the player's own pack; the server checks the rest.
+    /// </summary>
+    private static bool TryReadLegionsTake(uint function, byte[] bytes, out LootRequest request)
+    {
+        request = default;
+        uint F(int index) => Word(bytes, 28 + index * 4);
+        ulong Id(int index) => F(index) | ((ulong)F(index + 1) << 32);
+        if (Word(bytes, 0) != 5 || Word(bytes, 4) != 1 || Word(bytes, 12) != 0x44000100 || Word(bytes, 16) != 0) return false;
+        var owner = Id(2); var source = Id(16); var item = Id(44);
+        if (owner is 0 or ulong.MaxValue || source is 0 or ulong.MaxValue || item is 0 or ulong.MaxValue ||
+            source == owner || item == owner || item == source || F(39) >= 32) return false;
+        // A target slot of -1 (or past the pack) is the end of it; HandleLootRequest caps it at the pack's count.
+        var target = F(11) >= Backpack.Capacity ? (uint)Backpack.Capacity : F(11);
+        request = new LootRequest(function, source, owner, item) { SourceSlot = F(39), TargetSlot = target, MoveData = (byte[])bytes.Clone() };
         return true;
     }
 
@@ -324,7 +347,7 @@ internal sealed partial class GameServer
         // the use while the old corpse object still exists so the game can clear its busy state.
         HandleLootRequest(client, new LootRequest(0x820E0036, corpse.Key, character.Id, itemId) {
             SourceSlot = source, TargetSlot = target, UseTarget = useTarget,
-            MoveData = Script2002.CorpsePickup(character.Id, corpse.Key, itemId, source, target)
+            MoveData = Script2002.CorpsePickup(character.Id, corpse.Key, itemId, source, target, client.LegionsClient)
         });
         return true;
     }

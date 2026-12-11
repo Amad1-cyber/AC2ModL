@@ -80,7 +80,11 @@ internal sealed partial class GameServer
             _clients.Values.FirstOrDefault(c => c.Playing?.Id == target && c.SceneReady) is { Playing: { } other } friend &&
             client.Visible.Contains(other.Id) && WorldPopulation.Distance(Position(character), Position(other)) <= Math.Max(3f, skill.Range))
             who = friend;
-        else if ((skill.ActiveFlags & SelfTargetedSkill) == 0 && target != 0 && target != character.Id)
+        // Aimed at a creature, an item or nobody in reach, a heal its user may take (valid target 1, "self") helps its user, as the
+        // game's own heals did with an enemy selected (build 235: Ease Suffering cast mid-fight was refused). A player out of reach
+        // is still refused, so a heal meant for a friend is not spent on oneself.
+        else if ((skill.ActiveFlags & SelfTargetedSkill) == 0 && target != 0 && target != character.Id &&
+                 (_clients.Values.Any(c => c.Playing?.Id == target) || skill.ValidTargets != 0 && (skill.ValidTargets & 1) == 0))
         { client.Send(Script2002.Chat("Select a living ally in range.")); return false; }
         if ((skill.ValidTargets & 0x400) != 0 && who != client && (client.Fellowship is null || client.Fellowship != who.Fellowship))
         { client.Send(Script2002.Chat("This skill requires a fellowship member.")); return false; }

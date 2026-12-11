@@ -181,7 +181,7 @@ internal sealed partial class GameServer
             w.Write(0x16u); w.Write(attacker);
             w.Write(0x2601u); w.Write(behavior); w.Write(target); w.Write(1u); w.Write(0u);
             w.Write(skill.Id);
-            WriteHooks(w, skill, target, result, weapon, healthChange);
+            WriteHooks(w, skill, target, result, weapon, healthChange, withMotion: true);
         }));
 
     /// <summary>
@@ -207,25 +207,32 @@ internal sealed partial class GameServer
     /// blow that took health. The hook's number is the one the game floats and tells, as the blow lands; that blow sends no
     /// separate damage story (<see cref="CarriesHealth"/>), so the number is drawn once.
     /// </remarks>
-    private static void WriteHooks(AC2Writer w, SkillDefinition skill, ulong target, uint result, ulong weapon, int healthChange = 0)
+    private static void WriteHooks(AC2Writer w, SkillDefinition skill, ulong target, uint result, ulong weapon, int healthChange = 0, bool withMotion = false)
     {
-        var hooks = new List<(uint Type, bool Target, bool Weapon, bool Result, uint Number, int Health)>();
+        // In a story that carries the caster's motion (withMotion: SpellStory), the missile's flight and the damage name the motion
+        // hook they fire on (ANIM_HOOK_NUMBER 0x200, read by the Legions client's StoryHookData as AC2RE has it, 0x646C70 in 7160:
+        // target 0x100, weapon 0x20, result 0x80, then 0x200, 0x400, 0x800), as AC2RE's doAttack sends them. A creature's HookStory
+        // has no motion to wait for and keeps playing at once; the 2002 data's hooks have none, so its stories are unchanged.
+        var hooks = new List<(uint Type, bool Target, bool Weapon, bool Result, uint Anim, uint Number, int Health)>();
         var told = healthChange == 0;
         for (var i = 0; i < skill.AttackHooks.Count; i++)
         {
             var hook = skill.AttackHooks[i];
-            if (hook.Projectile) { hooks.Add((2, false, false, false, 0, 0)); hooks.Add((3, true, weapon != 0, false, (uint)i, 0)); }
+            if (!withMotion) hook = hook with { AnimHook = 0 };
+            if (hook.Projectile) { hooks.Add((2, false, false, false, 0, 0, 0)); hooks.Add((3, true, weapon != 0, false, hook.AnimHook, (uint)i, 0)); }
             var health = hook.Damaging && !told ? healthChange : 0;
             if (health != 0) told = true;
-            hooks.Add((hook.Damaging ? 1u : 0u, true, hook.Damaging && weapon != 0, true, (uint)i, health));
+            hooks.Add((hook.Damaging ? 1u : 0u, true, hook.Damaging && weapon != 0, true, hook.Damaging ? hook.AnimHook : 0, (uint)i, health));
         }
         w.Write((uint)hooks.Count);
-        foreach (var (type, hasTarget, hasWeapon, hasResult, number, health) in hooks)
+        foreach (var (type, hasTarget, hasWeapon, hasResult, anim, number, health) in hooks)
         {
-            w.Write(type | (hasTarget ? 0x100u : 0) | (hasWeapon ? 0x20u : 0) | (hasResult ? 0x80u : 0) | (number != 0 ? 0x400u : 0) | (health != 0 ? 0x800u : 0));
+            w.Write(type | (hasTarget ? 0x100u : 0) | (hasWeapon ? 0x20u : 0) | (hasResult ? 0x80u : 0) | (anim != 0 ? 0x200u : 0) |
+                (number != 0 ? 0x400u : 0) | (health != 0 ? 0x800u : 0));
             if (hasTarget) w.Write(target);
             if (hasWeapon) w.Write(weapon);
             if (hasResult) w.Write(result);
+            if (anim != 0) w.Write(anim);
             if (number != 0) w.Write(number);
             if (health != 0) w.Write(health);
         }

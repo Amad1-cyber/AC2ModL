@@ -12,7 +12,7 @@ internal enum ComponentStatus { Ok, Missing, Optional }
 internal sealed record ComponentState(string Key, string Name, string Detail, ComponentStatus Status, string? Action, string? Tip = null);
 
 /// <summary>
-/// Everything needed to play and to host Legions, checked in one place (the SETUP tab), with the parts AC2ModL can fetch for you:
+/// Everything needed to play and to host Legions, checked in one place (Settings), with the parts AC2ModL can fetch for you:
 /// <list type="bullet">
 /// <item>the Legions client (your own install; it is never downloaded or published here),</item>
 /// <item>the .NET 10 Desktop Runtime (it is running this window, so it is there),</item>

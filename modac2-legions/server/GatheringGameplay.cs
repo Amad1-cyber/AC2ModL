@@ -116,6 +116,7 @@ internal sealed partial class GameServer
             if (found.Count == 0)
             { client.Send(Script2002.Chat("Your backpack is full: you leave the wood where it fell.", 8)); continue; }
             var lesson = TeachVocation(who, "Woodcutting", 10);
+            if (TeachGatheringSkill(client, who, "Mining: Wood") is { } craftLesson) lesson = lesson is null ? craftLesson : $"{lesson} {craftLesson}";
             stretch.Left = (stretch.Left <= 0 ? ChopsPerStretch : stretch.Left) - 1;
             if (stretch.Left <= 0) stretch.RegrowAt = Elapsed + WoodRegrowSeconds;
             _woods[block] = stretch;
@@ -162,8 +163,9 @@ internal sealed partial class GameServer
             client.Send(Script2002.Item(who, cut));
         }
         var lesson = TeachVocation(who, "Butchery", 10);
+        if (TeachGatheringSkill(client, who, "Butchery", carcass.Level) is { } craftLesson) lesson = lesson is null ? craftLesson : $"{lesson} {craftLesson}";
         _characters.Save();
-        client.Send(Script2002.Initialize(who));
+        RefreshPack(client, who);
         Tell($"You butcher the {carcass.Name}: {pieces} {RawMeat}. Eat it as it is, or roast it (@cook) to feed you more." +
              (lesson is null ? "" : $" {lesson}"));
     }

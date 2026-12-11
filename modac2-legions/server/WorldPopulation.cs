@@ -189,6 +189,29 @@ internal sealed partial class WorldPopulation
     public List<DungeonPortals.Dungeon> DungeonList { get; private set; } = new();
     /// <summary>The vaults' glyphs (see <see cref="VaultGlyphs"/>).</summary>
     public VaultGlyphs Glyphs { get; private set; } = new();
+    /// <summary>
+    /// What a quest item without an installed item of its own is made on (a collect quest's Cutter Beetle Mandible): the glyphs'
+    /// Runic Talisman, or, where the 2002 reading of the talisman fails (the Legions data, whose vaults open without glyphs), the same
+    /// talisman read by <see cref="OwnVisual"/>. Before build 235 the Legions world had none, so no collect quest's item ever dropped
+    /// (your "the cutter beetles dont drop mandibles").
+    /// </summary>
+    public SavedItem? QuestToken { get; private set; }
+
+    private static SavedItem? QuestTokenOf(DatReader portal)
+    {
+        var qualities = new DataId(0x81000000 | (VaultGlyphs.GlyphEntity & 0xFFFFFF));
+        if (!portal.contains(new DataId(VaultGlyphs.GlyphEntity)) || !portal.contains(qualities)) return null;
+        try
+        {
+            using var reader = new AC2Reader(new MemoryStream(portal.readFileBytes(qualities)));
+            var quality = new CBaseQualities(reader);
+            var visual = OwnVisual(portal, quality);
+            var icon = quality.weenieDesc?.iconDid.id ?? 0;
+            if (visual == 0 || icon == 0 || !portal.contains(new DataId(icon))) return null;
+            return new SavedItem { Entity = VaultGlyphs.GlyphEntity, Visual = visual, Icon = icon, Mask = 0, Hand = 1, Name = "Quest item" };
+        }
+        catch (Exception) { return null; }
+    }
     /// <summary>The game's own Story scenes, from the installed acts (StoryScenes.cs).</summary>
     public StoryScenes Scenes { get; private set; } = new();
     /// <summary>The vaults' story shards, each at the far end of the place its glyph opens (VaultShards.cs).</summary>
@@ -461,6 +484,7 @@ internal sealed partial class WorldPopulation
         population.DungeonList = DungeonPortals.Add(population, portal, cells, Path.Combine(AppContext.BaseDirectory, "content", "dungeons.json"));
         // Vault glyphs: made from the 2002 Test Glyph, dropped by the creatures the data says hoard them, opening the vaults' portals.
         population.Glyphs = VaultGlyphs.Load(population, portal, Path.Combine(AppContext.BaseDirectory, "content", "glyphs.json"));
+        population.QuestToken = population.Glyphs.Template ?? QuestTokenOf(portal);
         // The game's own Story scenes (the vault shards' visions): their pictures, music and text keys (StoryScenes.cs).
         population.Scenes = StoryScenes.Load(portal);
         // Quiet dungeons and vaults given creatures, now their portals and the vaults' routes are known (WorldPopulation.Populace.cs).
@@ -500,7 +524,11 @@ internal sealed partial class WorldPopulation
                 if (definition is not null) population.Skills.TryAdd(id, definition);
             } catch (Exception) { /* An unsupported native skill is withheld. */ }
         }
-        // The effect records the skills' lists name (target and user effects): heals, damage, over time, stuns.
+        // The effect records the skills' lists name (target and user effects): heals, damage, over time, stuns. The Legions data's
+        // effects are AC2RE's layout, not the 2002 one (SkillEffect.ReadLegions, build 235); an effect a Legions skill needs first
+        // that is none of those kinds is kept as its opening marker, so the skill before it can leave it.
+        var legionsData = population.Skills.Values.Any(s => s.Legions);
+        var neededFirst = population.Skills.Values.SelectMany(s => s.RequiredEffects).ToHashSet();
         foreach (var effectRecord in population.Skills.Values.SelectMany(s => s.TargetEffects.Concat(s.UserEffects).Concat(s.RequiredEffects).Concat(s.BarringEffects)).Distinct())
         {
             var record = new DataId(effectRecord);
@@ -508,7 +536,10 @@ internal sealed partial class WorldPopulation
             try
             {
                 if (WState.Read(portal.readFileBytes(record)) is { Count: > 0 } effectMembers &&
-                    SkillEffect.Read(effectRecord, effectMembers) is { } effect)
+                    (legionsData
+                        ? SkillEffect.ReadLegions(effectRecord, effectMembers) ??
+                          (neededFirst.Contains(effectRecord) ? SkillEffect.LegionsMarker(effectRecord, effectMembers) : null)
+                        : SkillEffect.Read(effectRecord, effectMembers)) is { } effect)
                     population.Effects[effectRecord] = effect;
             }
             catch (Exception) { /* an effect this server cannot read is simply not applied */ }
@@ -877,6 +908,16 @@ internal sealed partial class WorldPopulation
         else
             Log.Info($"Health and damage are the 2002 game's own (the curve is off: MODAC2_KINGSLAND_SCALE=1 turns it on): {(drudge is null ? "" : $"a level {drudge.Level} Drudge Outcast has {drudge.Maximum} health; ")}" +
                      $"a level 1 character {PlayerProgression.ForNumber(1).Health} health and {PlayerProgression.ForNumber(1).Vigor} vigor, a level 10 one {PlayerProgression.ForNumber(10).Health}.");
+        // Each creature kind's body size, read now while the data file is open (build 236: a melee creature stands to fight at a
+        // distance that suits it, CreatureAggression.StandOff).
+        var bodies = population.Actors.Values.Where(a => a.IsCreature).Select(a => a.Visual).Distinct()
+            .Select(v => population.Surfaces.BodyRadius(v)).ToList();
+        if (bodies.Count > 0)
+        {
+            var stands = bodies.Select(CreatureAggression.StandOff).Order().ToList();
+            Log.Info($"Creature bodies: {bodies.Count(b => b > 0)} of {bodies.Count} kinds' sizes read from their models; melee creatures stand " +
+                     $"{stands[0]:0.0} to {stands[^1]:0.0} m from their prey (half of them within {stands[stands.Count / 2]:0.0} m; 3.5 m for all before build 236).");
+        }
         // MODAC2_DIAG_HANDHELD=1: every hand-held definition (name, entity, implement, hands, who may use it), for choosing weapons.
         if (Environment.GetEnvironmentVariable("MODAC2_DIAG_HANDHELD") == "1")
             foreach (var t in population.ItemTemplates.Values.Where(t => (t.Mask & 0xC0) != 0).OrderBy(t => t.Name))
@@ -924,7 +965,8 @@ internal sealed partial class WorldPopulation
             using var reader = portal.getFileReader(new DataId(0x81000000 | (entity & 0xFFFFFF)));
             var quality = new CBaseQualities(reader);
             uint Stat(uint key, uint fallback = 0) => quality.ints?.TryGetValue((IntStat)key, out var v) == true && v >= 0 ? (uint)v : fallback;
-            if (Stat(0x14) is not (0x81 or 0x10081 or 0x20081 or 0x30081 or 0x40081 or 0x80081 or 0xC0081 or 0xE0081 or 0x200081)) return null;
+            // 0x400081: the Legions data's survey maps, 0xB0081 its ataur saddles: made at the Craft tab (Surveying, Quest Recipes; 10 December 2026, "restore all of it").
+            if (Stat(0x14) is not (0x81 or 0x10081 or 0x20081 or 0x30081 or 0x40081 or 0x80081 or 0xC0081 or 0xE0081 or 0x200081 or 0x400081 or 0xB0081)) return null;
             if (!ItemTemplates.TryGetValue(entity, out var item))
             {
                 var visual = OwnVisual(portal, quality); var icon = quality.weenieDesc?.iconDid.id ?? 0;

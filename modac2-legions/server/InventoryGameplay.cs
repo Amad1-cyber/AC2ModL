@@ -242,12 +242,12 @@ internal sealed partial class GameServer
             // the game's loot window): never worn, their literal names shown.
             if (item.Quest != 0 || item.Entity == VaultGlyphs.LegacyGlyphEntity || VaultGlyphs.IsGlyph(item) || IsDeathSigil(item) || IsManual(item) || IsSalvagingKit(item))
             {
-                if (_world.Population.Glyphs.Template is { } jewel) { item.Entity = VaultGlyphs.GlyphEntity; item.Visual = jewel.Visual; item.Icon = jewel.Icon; }
+                if (_world.Population.QuestToken is { } jewel) { item.Entity = VaultGlyphs.GlyphEntity; item.Visual = jewel.Visual; item.Icon = jewel.Icon; }
                 item.Mask = 0; item.Authored = true; item.NativeName = null;
                 if (IsManual(item)) { item.Icon = ManualIcon; item.CraftTrait = 0; } // the Beginner's Manual keeps its parchment (ManualGameplay.cs)
                 else if (IsSalvagingKit(item))
                 {
-                    if (_world.Population.Glyphs.Template is { } kitBasis) item.Icon = KitIcon(kitBasis);
+                    if (_world.Population.QuestToken is { } kitBasis) item.Icon = KitIcon(kitBasis);
                     item.CraftTrait = 0;
                     item.Text = SalvagingKitWords;
                 }

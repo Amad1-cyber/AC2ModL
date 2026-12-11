@@ -11,17 +11,28 @@ internal sealed class Settings
     public bool ReadOnlyDat { get; set; } = true;
 
     /// <summary>
-    /// Which world PLAY LEGIONS joins: "online" (the Legions side world of www.mod-ac2.net, through the encrypted bridge) or "local" (the world on
-    /// this PC, started when needed).
+    /// Which world PLAY LEGIONS joins: "online" (the Legions side world of www.mod-ac2.net, through the encrypted bridge), "local" (the world on
+    /// this PC, started when needed) or "private" (a world a player hosts: <see cref="PrivateWorld"/>).
     /// </summary>
     public string World { get; set; } = "online";
+
+    /// <summary>The private world chosen last: its join link (ws://HOST:PORT/b#CODE or wss://NAME/b#CODE).</summary>
+    public string PrivateWorld { get; set; } = "";
+
+    /// <summary>The private worlds joined before, newest first (their join links), for the Join dialog's list.</summary>
+    public List<string> RecentPrivateWorlds { get; set; } = new();
 
     /// <summary>Whether PLAY LEGIONS opens the sign-in dialog first. Off: it starts straight away with the account name on screen.</summary>
     public bool AskSignIn { get; set; } = true;
 
     /// <summary>Whether the launcher asks www.mod-ac2.net for a newer AC2ModL when it starts (and every half hour while it is open).</summary>
     public bool CheckForUpdates { get; set; } = true;
+
+    public InstalledUpdate? LauncherUpdate { get; set; }
+    public InstalledUpdate? EngineUpdate { get; set; }
 }
+
+internal sealed record InstalledUpdate(string Version, DateTimeOffset InstalledAt, DateTimeOffset? PublishedAt);
 
 internal static class SettingsStore
 {

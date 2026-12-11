@@ -19,7 +19,7 @@ internal sealed partial class GameServer
 
     private void ActivateDeathSigils()
     {
-        if (_world?.Population.Glyphs.Template is not { } jewel) return;
+        if (_world?.Population.QuestToken is not { } jewel) return;
         var sigil = new SavedItem { Entity = jewel.Entity, Visual = jewel.Visual, Icon = jewel.Icon, Hand = 1, Mask = 0,
             Name = DeathSigilName, Authored = true, Text = "Carry this sigil in your pack. One is consumed on death, preserving your equipment and vitae." };
         _world.Population.ItemTemplates[DeathSigilOffer] = sigil;

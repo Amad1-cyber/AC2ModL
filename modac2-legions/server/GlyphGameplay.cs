@@ -41,7 +41,7 @@ internal sealed partial class GameServer
         character.Items.Remove(glyph);
         _characters.Save();
         client.Send(DestroyObject(glyph.Id, glyph.InstanceFor(character)));
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         client.Send(Script2002.Chat($"The portal takes your {wanted} and opens to {place}.", 8));
         Log.Info($"{character.Name} opened {place} with {wanted}.");
         RecordVaultOpened(client, character, wanted); // a retail shard quest for this vault (RetailQuestGameplay.cs)
@@ -60,7 +60,7 @@ internal sealed partial class GameServer
         var words = text.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (words.Length == 0 || client.Playing is not { } character || _world is null) return false;
         var glyphs = _world.Population.Glyphs;
-        if (words[0].Equals("@glyph", StringComparison.OrdinalIgnoreCase) && _devCommands)
+        if (words[0].Equals("@glyph", StringComparison.OrdinalIgnoreCase) && DevFor(client))
         {
             // @glyph NAME (development aid): a glyph into the pack.
             var vault = words.Length > 1 ? glyphs.Find(words[1]).FirstOrDefault() : null;
@@ -71,12 +71,12 @@ internal sealed partial class GameServer
             character.Items.Add(item);
             _characters.Save();
             client.Send(Script2002.Item(character, item));
-            client.Send(Script2002.Initialize(character));
+            RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
             client.Send(Script2002.Chat($"You are given {VaultGlyphs.WithArticle(vault.Glyph)} (development aid).", 8));
             return true;
         }
         if (!words[0].Equals("@glyphs", StringComparison.OrdinalIgnoreCase)) return false;
-        if (words.Length > 1 && words[1].Equals("always", StringComparison.OrdinalIgnoreCase) && _devCommands)
+        if (words.Length > 1 && words[1].Equals("always", StringComparison.OrdinalIgnoreCase) && DevFor(client))
         {
             _alwaysDropGlyphs = !_alwaysDropGlyphs;
             client.Send(Script2002.Chat(_alwaysDropGlyphs ? "Every hoarding creature now drops its glyph (development aid)." : "Glyphs drop now and then again.", 8));

@@ -89,7 +89,7 @@ internal sealed partial class GameServer
             client.Send(DestroyObject(head.Id, head.InstanceFor(character)));
             total += head.BountyXp * (ulong)Math.Max(1, head.Quantity);
         }
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
         var given = AwardExperience(client, character, (uint)Math.Min(uint.MaxValue, total));
         _characters.Save();
         client.Send(Script2002.Chat($"{giver.Name} takes {(heads.Count == 1 ? heads[0].Name : $"{heads.Count} heads")} and pays you {given:#,0} experience.", 8));
@@ -126,7 +126,8 @@ internal sealed partial class GameServer
             }
             character.Gold = (uint)Math.Min(uint.MaxValue, (ulong)character.Gold + gold);
             _characters.Save();
-            client.Send(Script2002.Initialize(character));
+            RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
+            Script2002.SendVitals(client, character); // the gold, as a stat update
             Script2002.SendVitals(client, character);
             client.Send(Script2002.Chat($"{merchant.Name} buys {sold.Count} head(s), part(s) and trophies for {gold} gold.", 8));
             ShopReaction(merchant, bought: false); // the vendor's word and nod (ShopWindowGameplay.cs)
@@ -154,7 +155,7 @@ internal sealed partial class GameServer
                 client.Send(Script2002.Item(character, cooked));
             }
             _characters.Save();
-            client.Send(Script2002.Initialize(character));
+            RefreshPack(client, character); // only the pack changed: its contents list, not the whole session start (that crashed the Legions game at +0x30A3F on its next scene, build 239)
             client.Send(Script2002.Chat($"You roast {raw.Count} piece(s) over a small fire: {raw.Count} Roasted Meat.", 8));
             return true;
         }

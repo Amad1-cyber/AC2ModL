@@ -24,7 +24,7 @@ internal sealed partial class GameServer
 
     /// <summary>A Beginner's Manual for this character's pack, attuned; null if the installed data lacks the definition it borrows.</summary>
     private SavedItem? NewManual(SavedCharacter character) =>
-        _world?.Population.Glyphs.Template is { } basis
+        _world?.Population.QuestToken is { } basis
             ? new SavedItem { Id = NextCharacterItemId(character), Entity = VaultGlyphs.GlyphEntity, Visual = basis.Visual, Name = BeginnersManualText.Title,
                               Icon = ManualIcon, Authored = true, Bonded = true, Quantity = 1, Text = ManualWords }
             : null;
@@ -49,7 +49,7 @@ internal sealed partial class GameServer
         foreach (var row in whole ? BeginnersManualText.SectionRows() : BeginnersManualText.SectionRows().Take(3))
             client.Send(Script2002.Chat(row, 8));
         if (!whole)
-            client.Send(Script2002.Chat("The rest (windows, talking, the camera) is in your Beginner's Manual: double-click it in your pack, examine it (E), or say @manual.", 8));
+            client.Send(Script2002.Chat("Double-click the Beginner's Manual in your pack, examine it (E), or type @manual. For free starter gear, type @recipes starter.", 8));
     }
 
     /// <summary>@manual: the manual whole; a lost one is replaced.</summary>

@@ -39,7 +39,7 @@ internal sealed partial class GameServer
     {
         // Drawn as the game's health potion where the installed data validates it, else as the Runic Talisman (the item class the
         // Death Sigil and quest items use, checked in the 2002 client).
-        if ((_world?.Population.HealthPotion ?? _world?.Population.Glyphs.Template) is not { } potion)
+        if ((_world?.Population.HealthPotion ?? _world?.Population.QuestToken) is not { } potion)
         { Log.Info("Consumables: no checked item look is available, so none are sold."); return; }
         var path = Path.Combine(AppContext.BaseDirectory, "content", "consumables.json");
         if (!File.Exists(path)) return;
@@ -111,20 +111,18 @@ internal sealed partial class GameServer
                 break;
         }
         client.ConsumableReadyAt[group] = Elapsed + plan.Cooldown;
+        // The stack's new count on its own object, or the item out of the pack (RemoveUsedItem): no whole-pack reset (engine 1.0.9.234).
         if (item.Quantity > 1)
         {
             item.Quantity--;
             _characters.Save();
-            client.Send(Script2002.Item(character, item));
+            RefreshCraftItem(client, item, true); // re-made with the next instance, so the game takes the new count
         }
         else
         {
-            character.Items.Remove(item);
+            RemoveUsedItem(client, character, item);
             _characters.Save();
-            client.Send(Script2002.ItemRemoved(item.Id));
-            client.Send(DestroyObject(item.Id, item.InstanceFor(character)));
         }
-        RefreshPack(client, character);
         Script2002.SendVitals(client, character);
         client.Send(Script2002.Chat(said, 8));
         return true;

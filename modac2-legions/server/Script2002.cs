@@ -137,8 +137,22 @@ internal static class Script2002
     /// the game builds its table with (high half). Every hash carries one, an empty one too: AC2RE's writer sends at least 0x800 and
     /// notes "the client may crash if this table size value is too small", and the Legions client's pack, equipment and chat panes
     /// stayed empty with tables sent with a size of 0 while the skills (size 0x200, as every table of the game's own server) showed.
+    /// Its top byte is a size index: the client's table has a prime number of buckets, 47 at index 2 (and 191 at index 4), and a key's
+    /// bucket is the key modulo that prime. Write a table's entries in BucketOrder: the client keeps only the last run of each bucket's
+    /// entries, so a bucket whose entries are not side by side loses all but the last of them. The Craft tab's 866 recipes sent in
+    /// number order lost nearly all (10 December 2026, the Craft-tab lab: with index 2 every subject was empty; with index 4 Surveying
+    /// showed exactly the 5 of its 78 recipes this rule leaves).
     /// </summary>
     internal static uint TableHeader(int count) => 0x02000000u | (uint)count;
+
+    /// <summary>The buckets of a table sent with TableHeader (size index 2).</summary>
+    internal const uint TableBuckets = 47;
+
+    /// <summary>
+    /// The order to write a table's entries in (the positions of <paramref name="keys"/>): by bucket, each bucket's entries together.
+    /// </summary>
+    internal static IEnumerable<int> BucketOrder(IReadOnlyList<uint> keys) =>
+        Enumerable.Range(0, keys.Count).OrderBy(i => keys[i] % TableBuckets).ThenBy(i => keys[i]);
 
     /// <summary>A 64-bit field takes two words (the second one's tag is the uninitialised 0xCD, as in the game's own data).</summary>
     internal static (uint, byte)[] Long(ulong value) => [((uint)value, 0x82), ((uint)(value >> 32), 0xCD)];
@@ -582,6 +596,7 @@ internal static class Script2002
     internal static RawMessage LootMoved(LootRequest request, SavedItem? owned = null, uint packSlot = 0, uint error = 0)
     {
         var bytes = (byte[])(request.MoveData ?? throw new InvalidOperationException("No 2002 move descriptor.")).Clone();
+        if (IsLegionsMove(bytes)) return LegionsLootMoved(bytes, request, owned, packSlot, error);
         void Set(int word, uint value, byte tag = 2)
         { BitConverter.GetBytes(value).CopyTo(bytes, 28 + word * 4); bytes[196 + word] = tag; }
         Set(33, error);
@@ -600,9 +615,61 @@ internal static class Script2002
         return Call(0x820E005E, bytes);
     }
 
-    /// <summary>Build the 2002 whole-item move descriptor for a corpse item's use request.</summary>
-    internal static byte[] CorpsePickup(ulong player, ulong corpse, ulong item, uint source, uint target)
+    /// <summary>Whether a move descriptor is the Legions client's: AC2RE's InvMoveDesc, 51 words (PackRequest reads the same).</summary>
+    internal static bool IsLegionsMove(byte[] bytes) =>
+        bytes.Length == 284 && BitConverter.ToUInt32(bytes, 20) == 0x01F80000 && BitConverter.ToUInt32(bytes, 24) == 51;
+
+    /// <summary>
+    /// The Legions MoveItem_Done (0x820E005E) of an item taken into the pack from a corpse, a shop window or a bench. The 7160 library's
+    /// MoveItem_Done script (0x000E6810 in 0x56000005) reads the error (word 40); with allItemUnitsTaken (23) it takes the item out of
+    /// the list it came from; then, only when splitItemId (28-29) is not 0, puts that id in the target's list at actualTargetSlot (24)
+    /// and draws it there. The pack's copy has an id of its own, so it goes in splitItemId. Until engine 1.0.9.234 the reply was the
+    /// 2002 one (42 words), read by the Legions game with the wrong words: a taken item never joined the pack's list (the pack showed
+    /// it only after its next full reset, when an item was used), and the corpse's copy, destroyed 30 s later, left an hourglass in the
+    /// pack ("does not have object 0x8191…", your elixirs at 12:24 on 10 December).
+    /// </summary>
+    private static RawMessage LegionsLootMoved(byte[] bytes, LootRequest request, SavedItem? owned, uint packSlot, uint error)
     {
+        const int Words = 51;
+        void Set(int word, uint value, byte tag = 2) { BitConverter.GetBytes(value).CopyTo(bytes, 28 + word * 4); bytes[28 + Words * 4 + word] = tag; }
+        void Id(int word, ulong id) { Set(word, (uint)id, 0x84); Set(word + 1, (uint)(id >> 32), 0xCD); }
+        Set(40, error);
+        if (owned is not null)
+        {
+            Set(1, request.SourceSlot, 4); Set(39, request.SourceSlot, 4); // actualFromSlot, fromSlot
+            Set(7, 1); // noCheck: the server checked it
+            Id(8, request.Player); // actualTargetContainerId
+            Set(22, owned.Entity); Set(23, 1); // splitItemEntityDid; allItemUnitsTaken: the whole item leaves its container
+            Set(24, packSlot, 4); // actualTargetSlot
+            Set(26, owned.Quantity, 4); // quantity
+            Id(28, owned.Id); // splitItemId: the pack's own copy
+            Set(31, 1); // noAnim: no pickup animation to wait for
+            Id(36, request.Container); // actualFromContainerId
+            Set(38, owned.Visual); // itemVisualDescDid
+            Set(47, 1); // doContain
+        }
+        return Call(0x820E005E, bytes);
+    }
+
+    /// <summary>
+    /// The Legions whole-item move descriptor for a double-clicked corpse, shop or bench item (51 words, AC2RE's InvMoveDesc order, with the
+    /// tags the 7160 game itself writes: ints 2, slots and counts 4, ids 0x84/0xCD, a null id 0x82/0xCD, a null reference 1).
+    /// </summary>
+    internal static byte[] LegionsPickup(ulong player, ulong corpse, ulong item, uint source, uint target)
+    {
+        var f = Enumerable.Repeat(Int(0), 51).ToArray();
+        void Id(int at, ulong id) { f[at] = ((uint)id, id == 0 ? (byte)0x82 : (byte)0x84); f[at + 1] = ((uint)(id >> 32), 0xCD); }
+        f[1] = (source, 4); Id(2, player); Id(8, player); f[10] = Int(1); f[11] = (target, 4); f[13] = Int(1);
+        Id(16, corpse); Id(18, 0); f[23] = Int(1); f[24] = (target, 4); f[25] = (1, 4); f[26] = (1, 4);
+        Id(28, item); f[30] = (uint.MaxValue, 1); Id(32, player); Id(36, corpse); f[39] = (source, 4);
+        Id(44, item); f[47] = Int(1); f[50] = (target, 4);
+        return Build(data => Graph(data, Object(0x1F8, f)));
+    }
+
+    /// <summary>Build the 2002 whole-item move descriptor for a corpse item's use request (the Legions one for a Legions game).</summary>
+    internal static byte[] CorpsePickup(ulong player, ulong corpse, ulong item, uint source, uint target, bool legions = false)
+    {
+        if (legions) return LegionsPickup(player, corpse, item, source, target);
         var f = Enumerable.Repeat(Int(0), 42).ToArray();
         void Id(int at, ulong id) { f[at] = ((uint)id, 0x84); f[at + 1] = ((uint)(id >> 32), 0xCD); }
         foreach (var at in new[] { 2, 7, 26 }) Id(at, player);
@@ -753,5 +820,15 @@ internal static class Script2002
             client.Send(new RawMessage(0x10069, OrderingType.PRIVATE_ORDERED,
                 Build(data => { data.Write(key); data.Write((uint)Math.Min(value, uint.MaxValue)); })));
         }
+    }
+
+    /// <summary>
+    /// Total and available craft experience (64-bit stats 1000 and 1001, the script library's Player::GetTotalCraftExperience and
+    /// GetAvailableCraftExperience): the Craft tab's free pool, which its raise spends (NativeCraft.cs).
+    /// </summary>
+    internal static void SendCraftExperience(Connection client, SavedCharacter character)
+    {
+        foreach (var (key, value) in new (uint, ulong)[] { (1000, character.TotalCraftExperience), (1001, character.AvailableCraftExperience) })
+            client.Send(new RawMessage(0x100D4, OrderingType.PRIVATE_ORDERED, Build(data => { data.Write(key); data.Write(value); })));
     }
 }

@@ -29,15 +29,9 @@ internal sealed partial class GameServer
     {
         if (SlayerFamilyOf(item) is not { } family) return false;
         client.SlayerFamily = family; client.SlayerUntil = Elapsed + SlayerSeconds;
-        if (item.Quantity > 1) { item.Quantity--; client.Send(Script2002.Item(character, item)); }
-        else
-        {
-            character.Items.Remove(item);
-            client.Send(Script2002.ItemRemoved(item.Id));
-            client.Send(DestroyObject(item.Id, item.InstanceFor(character)));
-        }
+        if (item.Quantity > 1) { item.Quantity--; RefreshCraftItem(client, item, true); } // the new count, re-made with the next instance
+        else RemoveUsedItem(client, character, item); // out of the pack, no whole-pack reset (PackRefresh.cs)
         _characters.Save();
-        RefreshPack(client, character);
         client.Send(Script2002.Chat($"You drink the {item.Name}: for {SlayerSeconds / 60:0} minutes your blows do {(SlayerBonus - 1) * 100:0}% more damage to every {family.ToLowerInvariant()}.", 8));
         return true;
     }

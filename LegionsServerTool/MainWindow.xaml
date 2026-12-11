@@ -1,0 +1,343 @@
+<Window x:Class="LegionsServerTool.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:AC2ModL"
+        Title="Legions Server Tool" Width="980" Height="700"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanMinimize"
+        Background="{StaticResource Ink}" Foreground="{StaticResource Silver}" FontFamily="Segoe UI"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Icon="Assets/ac2modl.ico">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+        <Style x:Key="Note" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource SilverLo}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="15" />
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="{StaticResource FrameGrad}" BorderThickness="1">
+        <Grid>
+            <Rectangle Height="240" VerticalAlignment="Top" Fill="{StaticResource Backdrop}" IsHitTestVisible="False" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="44" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- title bar -->
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <Viewbox Width="20" Height="20">
+                            <Canvas Width="40" Height="40">
+                                <Path Data="M20,2 L38,20 L20,38 L2,20 Z" Stroke="{StaticResource GoldGrad}" StrokeThickness="3" />
+                                <Path Data="M20,10 L30,20 L20,30 L10,20 Z" Stroke="{StaticResource SilverGrad}" StrokeThickness="2" />
+                                <Path Data="M20,16 L24,20 L20,24 L16,20 Z" Fill="{StaticResource GoldGrad}" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="Legions Server Tool" Margin="10,0,0,0" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock x:Name="VersionText" Margin="10,1,0,0" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource GoldHi}" VerticalAlignment="Center" />
+                        <TextBlock Text="HOST YOUR OWN ASHERON'S CALL 2  ·  LEGIONS WORLD" Margin="18,1,0,0" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource SilverLo}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" ToolTip="Minimise" Click="OnMinimise" />
+                        <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" ToolTip="Close" Click="OnClose" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="24,8,24,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="240" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- the worlds -->
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="YOUR WORLDS" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <Button Content="NEW WORLD…" Style="{StaticResource GoldButton}" FontSize="13" Padding="14,9" Click="OnNewWorld" />
+                                <Button x:Name="RemoveButton" Content="REMOVE FROM LIST" Style="{StaticResource SilverButton}" Margin="0,8,0,0"
+                                        ToolTip="Takes the world off this list; its folder and characters stay where they are" Click="OnRemoveWorld" />
+                            </StackPanel>
+                            <ListBox x:Name="WorldList" ItemContainerStyle="{StaticResource AccountItem}" SelectionChanged="OnWorldSelected">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource GoldHi}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Reach}" FontSize="11" Foreground="{StaticResource SilverLo}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- the world chosen -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="WorldName" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource GoldGrad}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="WorldState" FontSize="13" FontWeight="SemiBold" Margin="1,2,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="WorldCraftText" FontSize="11.5" Margin="1,1,0,0" Foreground="{StaticResource SilverLo}" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="LoadButton" Content="LOAD WORLD…" Style="{StaticResource SilverButton}" Margin="0,0,10,0" Click="OnLoadWorld"
+                                        ToolTip="Put a World Craft 3 world (saved in AC2Worlds) into this world" />
+                                <Button x:Name="FolderButton" Content="OPEN FOLDER" Style="{StaticResource SilverButton}" Margin="0,0,10,0" Click="OnOpenFolder" />
+                                <Button x:Name="StartButton" Content="▶  START" Style="{StaticResource GoldButton}" MinWidth="150" FontSize="15" Padding="18,10" Click="OnStartStop" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,10">
+                            <RadioButton x:Name="TabRules" Style="{StaticResource TabButton}" FontSize="13" Content="RULES" IsChecked="True" Checked="OnTab" />
+                            <RadioButton x:Name="TabHosting" Style="{StaticResource TabButton}" FontSize="13" Content="HOSTING" Margin="24,0,0,0" Checked="OnTab" />
+                            <RadioButton x:Name="TabAccounts" Style="{StaticResource TabButton}" FontSize="13" Content="ACCOUNTS" Margin="24,0,0,0" Checked="OnTab" />
+                            <RadioButton x:Name="TabGuide" Style="{StaticResource TabButton}" FontSize="13" Content="GUIDE" Margin="24,0,0,0" Checked="OnTab" />
+                            <RadioButton x:Name="TabActivity" Style="{StaticResource TabButton}" FontSize="13" Content="ACTIVITY" Margin="24,0,0,0" Checked="OnTab" />
+                        </StackPanel>
+
+                        <Border Grid.Row="2" Style="{StaticResource Card}">
+                            <Grid>
+                                <!-- RULES -->
+                                <ScrollViewer x:Name="RulesPanel" VerticalScrollBarVisibility="Auto">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="24" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="MAX LEVEL" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="MaxLevelBox" local:Hint.Text="1 to 150 (the game's own is 50)" />
+                                            <TextBlock Text="EXPERIENCE RATE" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="XpRateBox" local:Hint.Text="1 is the game's own; 2 is double" />
+                                            <TextBlock Text="CRAFT EXPERIENCE RATE" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="CraftRateBox" local:Hint.Text="1 is the game's own" />
+                                            <TextBlock Text="NEW CHARACTERS START AT LEVEL" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="StartLevelBox" local:Hint.Text="1 to the max level" />
+                                            <TextBlock Text="NEW CHARACTERS START WITH GOLD" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="StartGoldBox" local:Hint.Text="0: the game's own 35 to 75" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="MOST PLAYERS ONLINE" Style="{StaticResource Label}" Margin="0,0,0,4" />
+                                            <TextBox x:Name="MaxPlayersBox" local:Hint.Text="0: no limit" />
+                                            <TextBlock Text="CHARACTERS PER ACCOUNT" Style="{StaticResource Label}" />
+                                            <TextBox x:Name="CharactersBox" local:Hint.Text="1 to 5" />
+                                            <TextBlock Text="NEW ACCOUNTS" Style="{StaticResource Label}" />
+                                            <RadioButton x:Name="OpenAccounts" Style="{StaticResource WorldRadio}" Content="Players register themselves (in AC2ModL)" GroupName="accounts" />
+                                            <RadioButton x:Name="HostAccounts" Style="{StaticResource WorldRadio}" Content="I add the accounts (ACCOUNTS)" GroupName="accounts" Margin="0,4,0,0" />
+                                            <TextBlock Text="TEST COMMANDS  (@xp, @gold, @item, @goto…)" Style="{StaticResource Label}" />
+                                            <RadioButton x:Name="GmNobody" Style="{StaticResource WorldRadio}" Content="Nobody" GroupName="gm" />
+                                            <RadioButton x:Name="GmAdmins" Style="{StaticResource WorldRadio}" Content="My admin accounts only" GroupName="gm" Margin="0,4,0,0" />
+                                            <RadioButton x:Name="GmEveryone" Style="{StaticResource WorldRadio}" Content="Everyone" GroupName="gm" Margin="0,4,0,0" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                <Button Content="SAVE RULES" Style="{StaticResource GoldButton}" FontSize="13" Padding="16,9" Click="OnSaveRules" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="RulesNote" Style="{StaticResource Note}" Margin="0,8,0,0" Text="The rules take effect each time the world starts." />
+                                        </StackPanel>
+                                    </Grid>
+                                </ScrollViewer>
+
+                                <!-- HOSTING -->
+                                <ScrollViewer x:Name="HostingPanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock Text="WHO CAN JOIN" Style="{StaticResource SectionTitle}" />
+                                        <RadioButton x:Name="ReachThisPc" Style="{StaticResource WorldRadio}" GroupName="reach" Margin="0,8,0,0" Checked="OnReachChanged"
+                                                     Content="Only this PC (to try the world)" />
+                                        <RadioButton x:Name="ReachLan" Style="{StaticResource WorldRadio}" GroupName="reach" Margin="0,4,0,0" Checked="OnReachChanged"
+                                                     Content="My home network (LAN)" />
+                                        <RadioButton x:Name="ReachInternet" Style="{StaticResource WorldRadio}" GroupName="reach" Margin="0,4,0,0" Checked="OnReachChanged"
+                                                     Content="The internet, by IP address (a forwarded port, or a rented server)" />
+                                        <RadioButton x:Name="ReachCloudflare" Style="{StaticResource WorldRadio}" GroupName="reach" Margin="0,4,0,0" Checked="OnReachChanged"
+                                                     Content="The internet, through a Cloudflare tunnel (no port to forward)" />
+                                        <CheckBox x:Name="RentedBox" Content="This PC is a rented server (a VPS), not my own" Margin="0,10,0,0" Checked="OnHostingEdited" Unchecked="OnHostingEdited" />
+
+                                        <Grid x:Name="AddressRow" Margin="0,4,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="16" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel x:Name="LanBlock">
+                                                <TextBlock Text="THIS PC ON ITS NETWORK" Style="{StaticResource Label}" />
+                                                <ComboBox x:Name="LanCombo" SelectionChanged="OnHostingEdited" />
+                                            </StackPanel>
+                                            <StackPanel x:Name="PublicBlock" Grid.Column="2">
+                                                <TextBlock Text="PUBLIC ADDRESS (OR A NAME FOR IT)" Style="{StaticResource Label}" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="PublicBox" local:Hint.Text="203.0.113.5" TextChanged="OnHostingEdited" />
+                                                    <Button Grid.Column="1" Content="FIND" Style="{StaticResource SilverButton}" Margin="6,0,0,0" Padding="10,7"
+                                                            ToolTip="Ask the internet what this network's public address is (Cloudflare's own page; only the address comes back)" Click="OnFindPublic" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel x:Name="CloudflareBlock" Margin="0,6,0,0">
+                                            <RadioButton x:Name="QuickTunnelRadio" Style="{StaticResource WorldRadio}" GroupName="tunnel" Margin="0,6,0,0" Checked="OnHostingEdited"
+                                                         Content="A quick tunnel: no account, a new address each time the world starts" />
+                                            <RadioButton x:Name="NamedTunnelRadio" Style="{StaticResource WorldRadio}" GroupName="tunnel" Margin="0,4,0,0" Checked="OnHostingEdited"
+                                                         Content="My own Cloudflare tunnel, at my own name" />
+                                            <Grid Margin="0,4,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="16" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="TUNNEL TOKEN (KEPT ENCRYPTED)" Style="{StaticResource Label}" />
+                                                    <PasswordBox x:Name="TokenBox" PasswordChanged="OnHostingEdited" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="ITS PUBLIC HOSTNAME" Style="{StaticResource Label}" />
+                                                    <TextBox x:Name="HostnameBox" local:Hint.Text="play.example.com" TextChanged="OnHostingEdited" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Button x:Name="CloudflaredButton" Content="DOWNLOAD CLOUDFLARED" Style="{StaticResource SilverButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnDownloadCloudflared" />
+                                        </StackPanel>
+
+                                        <TextBlock Text="PORTS" Style="{StaticResource Label}" Margin="0,14,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Players' port (TCP)" VerticalAlignment="Center" FontSize="12" />
+                                            <TextBox x:Name="PlayersPortBox" Width="80" Margin="8,0,18,0" TextChanged="OnHostingEdited" />
+                                            <TextBlock Text="Bridge (this PC)" VerticalAlignment="Center" FontSize="12" />
+                                            <TextBox x:Name="BridgePortBox" Width="80" Margin="8,0,18,0" TextChanged="OnHostingEdited" />
+                                            <TextBlock Text="World (UDP, this PC)" VerticalAlignment="Center" FontSize="12" />
+                                            <TextBox x:Name="WorldPortBox" Width="80" Margin="8,0,0,0" TextChanged="OnHostingEdited" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                            <Button x:Name="FirewallButton" Content="ALLOW THROUGH FIREWALL" Style="{StaticResource SilverButton}" Click="OnFirewall"
+                                                    ToolTip="Asks Windows (with its own prompt) to let the players' TCP port in" />
+                                            <Button x:Name="CheckButton" Content="CHECK THE PORT" Style="{StaticResource SilverButton}" Margin="8,0,0,0" Click="OnCheckPort"
+                                                    ToolTip="While the world runs: does the players' port answer at this PC's network address?" />
+                                        </StackPanel>
+
+                                        <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,16,0,12" />
+                                        <TextBlock Text="PLAYERS JOIN WITH  (AC2MODL: JOIN A PRIVATE WORLD…)" Style="{StaticResource SectionTitle}" />
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Address" VerticalAlignment="Center" FontSize="12" />
+                                            <TextBox x:Name="ShareAddressBox" Grid.Column="1" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" />
+                                            <Button Grid.Column="2" Content="COPY" Style="{StaticResource SilverButton}" Margin="8,0,0,0" Padding="10,7" Tag="address" Click="OnCopy" />
+                                            <TextBlock Grid.Row="1" Text="Server code" VerticalAlignment="Center" FontSize="12" Margin="0,6,0,0" />
+                                            <TextBox x:Name="ShareCodeBox" Grid.Row="1" Grid.Column="1" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" Margin="0,6,0,0" />
+                                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="0,6,0,0">
+                                                <Button Content="COPY" Style="{StaticResource SilverButton}" Margin="8,0,0,0" Padding="10,7" Tag="code" Click="OnCopy" />
+                                                <Button Content="NEW CODE" Style="{StaticResource SilverButton}" Margin="6,0,0,0" Padding="10,7" Click="OnNewCode"
+                                                        ToolTip="A new code: the old one stops working (tell your players the new one)" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="2" Text="Join link" VerticalAlignment="Center" FontSize="12" Margin="0,6,0,0" />
+                                            <TextBox x:Name="ShareLinkBox" Grid.Row="2" Grid.Column="1" IsReadOnly="True" FontFamily="{StaticResource MonoFont}" Margin="0,6,0,0" />
+                                            <Button Grid.Row="2" Grid.Column="2" Content="COPY" Style="{StaticResource SilverButton}" Margin="8,6,0,0" Padding="10,7" Tag="link" Click="OnCopy" />
+                                        </Grid>
+                                        <TextBlock x:Name="HostingNote" Style="{StaticResource Note}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <!-- ACCOUNTS -->
+                                <DockPanel x:Name="AccountsPanel" Visibility="Collapsed">
+                                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Content="ADD AN ACCOUNT…" Style="{StaticResource GoldButton}" FontSize="13" Padding="14,9" Click="OnAddAccount" />
+                                        <Button Content="NEW PIN FOR THE SELECTED…" Style="{StaticResource SilverButton}" Margin="8,0,0,0" Click="OnResetPin" />
+                                        <Button Content="RELOAD" Style="{StaticResource SilverButton}" Margin="8,0,0,0" Click="OnReloadAccounts" />
+                                    </StackPanel>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Note}" Margin="0,0,0,8"
+                                               Text="The accounts of this world, each with its own PIN code. The world keeps only a check value made from a PIN, never the PIN itself. An admin account may use the host's commands in game chat (and the test commands, if RULES allow admins)." />
+                                    <ListBox x:Name="AccountList" ItemContainerStyle="{StaticResource AccountItem}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource SilverHi}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource SilverLo}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+
+                                <!-- GUIDE -->
+                                <ScrollViewer x:Name="GuidePanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock x:Name="GuideTitle" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                                        <ItemsControl x:Name="GuideList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,12">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Number}" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Gold}" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource SilverHi}" />
+                                                            <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" LineHeight="17" Margin="0,2,0,0" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Content="Open the whole guide (every way to host)…" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="OnOpenGuide" />
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <!-- ACTIVITY -->
+                                <RichTextBox x:Name="LogBox" Visibility="Collapsed" />
+
+                                <!-- no world yet -->
+                                <StackPanel x:Name="EmptyPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Visibility="Collapsed">
+                                    <TextBlock Text="YOUR OWN LEGIONS WORLD" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource GoldGrad}" HorizontalAlignment="Center" />
+                                    <TextBlock Margin="0,8,0,16" TextAlignment="Center" TextWrapping="Wrap" FontSize="12.5" LineHeight="18" Foreground="{StaticResource SilverLo}"
+                                               Text="Host a world with your own rules: on this PC, for your home network, on the internet by IP address, or through Cloudflare. Players join it with AC2ModL." />
+                                    <Button Content="NEW WORLD…" Style="{StaticResource GoldButton}" FontSize="14" Padding="22,10" HorizontalAlignment="Center" Click="OnNewWorld" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- bottom line -->
+                <Grid Grid.Row="2" Margin="24,12,24,12">
+                    <Rectangle Height="1" VerticalAlignment="Top" Fill="{StaticResource RuleGrad}" />
+                    <TextBlock x:Name="LastLine" Margin="0,10,0,0" FontSize="12" Foreground="{StaticResource SilverLo}" TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

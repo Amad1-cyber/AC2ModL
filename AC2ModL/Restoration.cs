@@ -17,6 +17,9 @@ internal static class Restoration
 {
     public const string Url = "https://www.mod-ac2.net/legions/restoration.json";
 
+    /// <summary>The site's page, at the part that draws the list (the launcher's restoration link opens it).</summary>
+    public const string Page = "https://www.mod-ac2.net/legions/#restoration";
+
     private static string CachePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AC2ModL", "restoration.json");
 
     /// <summary>The newest list from the site (kept for next time), else the last one kept, else null.</summary>

@@ -451,7 +451,7 @@ internal sealed partial class GameServer
         var command = text.Trim();
         void Tell(string line) => client.Send(Script2002.Chat(line, 8));
         // Test aid (--dev): @message TEXT opens the game's own message window with the text (the 1.0.00 list's native speech windows).
-        if (_devCommands && command.StartsWith("@message ", StringComparison.OrdinalIgnoreCase))
+        if (DevFor(client) && command.StartsWith("@message ", StringComparison.OrdinalIgnoreCase))
         { client.Send(Script2002.MessageWindow(command[9..].Trim())); return true; }
         // @windows off|on (build 200): whether quest offers, rewards and signs also open the game's own message window.
         if (command.StartsWith("@windows", StringComparison.OrdinalIgnoreCase))
@@ -464,10 +464,10 @@ internal sealed partial class GameServer
             return true;
         }
         // Test aid (--dev): @holdnow brings the holders' next Kingdom Points (every ten minutes) to the next tick (build 200).
-        if (_devCommands && command.Equals("@holdnow", StringComparison.OrdinalIgnoreCase))
+        if (DevFor(client) && command.Equals("@holdnow", StringComparison.OrdinalIgnoreCase))
         { _nextHoldReward = 0.001f; Tell("The holders' next Kingdom Points come at the next tick (development aid)."); return true; }
         // Test aid (--dev): @kpgive N adds N Kingdom Points with the kingdom pledged to.
-        if (_devCommands && command.StartsWith("@kpgive ", StringComparison.OrdinalIgnoreCase) && uint.TryParse(command[8..].Trim(), out var given))
+        if (DevFor(client) && command.StartsWith("@kpgive ", StringComparison.OrdinalIgnoreCase) && uint.TryParse(command[8..].Trim(), out var given))
         { AwardKingdomPoints(client, who, given, "development aid"); _characters.Save(); return true; }
         if (command.Equals("@kp", StringComparison.OrdinalIgnoreCase))
         {

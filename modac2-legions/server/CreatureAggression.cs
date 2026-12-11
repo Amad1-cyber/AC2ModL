@@ -34,6 +34,61 @@ internal static class CreatureAggression
     public const float ChaseStep = 2f;
     /// <summary>The walk home after a fight, every half second (3 m/s).</summary>
     public const float HomeStep = 1.5f;
+
+    /// <summary>A player's body on the ground (the game's character models are about this wide).</summary>
+    public const float PlayerRadius = 0.5f;
+    /// <summary>The space a melee creature leaves between its body and its prey's.</summary>
+    public const float StandOffGap = 0.4f;
+    /// <summary>The nearest and farthest a melee creature stands from its prey, centre to centre.</summary>
+    public const float StandOffMin = 1.2f, StandOffMax = CreatureRoles.MeleeReach - 0.5f;
+
+    /// <summary>
+    /// Where a melee creature stands to fight, centre to centre: its body's edge just short of its prey's, by its own size
+    /// (<paramref name="bodyRadius"/>, from its model; 0 when unknown). Until build 236 every melee creature stopped 3.5 m away,
+    /// which with the game's camera put a small one such as a Cutter Beetle right behind the player's own body: it vanished
+    /// while the player faced it and blinked back as either moved (your report "enemies don't appear whole", 10 December).
+    /// </summary>
+    public static float StandOff(float bodyRadius) =>
+        Math.Clamp(PlayerRadius + (bodyRadius > 0 ? bodyRadius : DefaultBodyRadius) + StandOffGap, StandOffMin, StandOffMax);
+
+    /// <summary>Within this many degrees of straight ahead of a player, the game's camera (behind the player) shows the player's
+    /// own body in front of a creature fighting there: a small one such as a Cutter Beetle is hidden by it, whatever its distance.</summary>
+    public const float HiddenCone = 25f;
+    /// <summary>How far to one side of the way its prey faces a melee creature that stood in <see cref="HiddenCone"/> moves to fight.</summary>
+    public const float FlankAngle = 40f;
+
+    /// <summary>
+    /// Where a melee creature should stand to fight its prey: <paramref name="standOff"/> metres from it, and not straight ahead of
+    /// the way it faces (its <see cref="Placement.Heading"/>, as its game reports it) but <see cref="FlankAngle"/> to the side the
+    /// creature is on, where the camera behind the player shows it (build 236, your report that enemies did not appear whole when
+    /// you fought them: they stood right behind your character's body from the camera). Null when it already stands well: out of
+    /// <see cref="HiddenCone"/> and within half a metre of its distance. Outdoors, or in one room or dungeon (its own frame).
+    /// </summary>
+    public static Placement? FightingSpot(Placement prey, Placement creature, float standOff)
+    {
+        var outdoors = OutdoorGrid.IsOutdoor(prey.Cell) && OutdoorGrid.IsOutdoor(creature.Cell);
+        if (!outdoors && prey.Cell >> 16 != creature.Cell >> 16) return null;
+        var dx = creature.X - prey.X; var dy = creature.Y - prey.Y;
+        if (outdoors)
+        {
+            dx += ((int)(creature.Cell >> 24) - (int)(prey.Cell >> 24)) * OutdoorGrid.Block;
+            dy += ((int)((creature.Cell >> 16) & 255) - (int)((prey.Cell >> 16) & 255)) * OutdoorGrid.Block;
+        }
+        var distance = MathF.Sqrt(dx * dx + dy * dy);
+        // Headings run clockwise from north (+y), a turn in 255 steps (CreaturePath.HeadingOf).
+        var facing = prey.Heading * 2 * MathF.PI / 255;
+        var relative = distance > 0.05f ? MathF.Atan2(dx, dy) - facing : 0;
+        while (relative > MathF.PI) relative -= 2 * MathF.PI;
+        while (relative <= -MathF.PI) relative += 2 * MathF.PI;
+        var hidden = MathF.Abs(relative) < HiddenCone * MathF.PI / 180;
+        if (!hidden && MathF.Abs(distance - standOff) <= 0.5f) return null;
+        var side = hidden ? (relative >= 0 ? 1 : -1) * FlankAngle * MathF.PI / 180 : relative;
+        var (cell, x, y) = OutdoorGrid.Offset(prey.Cell, prey.X, prey.Y, MathF.Sin(facing + side) * standOff, MathF.Cos(facing + side) * standOff);
+        return creature with { Cell = cell, X = x, Y = y, Z = prey.Z };
+    }
+
+    /// <summary>The body radius taken for a creature whose model does not say (it stands 1.5 m away).</summary>
+    public const float DefaultBodyRadius = 0.6f;
     /// <summary>Health at which a creature flees, as a percentage of its maximum.</summary>
     public const uint FleeHealthPercent = 15;
     public const float FleeSeconds = 6f;

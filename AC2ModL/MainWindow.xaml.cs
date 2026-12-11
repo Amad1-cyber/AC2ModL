@@ -9,10 +9,10 @@ using System.Windows.Threading;
 
 namespace AC2ModL;
 
-/// <summary>How a line in the ACTIVITY log is coloured.</summary>
+/// <summary>How a line in the ACTIVITY log (and the latest-activity line at the bottom) is coloured.</summary>
 internal enum LogKind { Info, Good, Warn, Bad }
 
-/// <summary>One saved character, as the Play tab lists it.</summary>
+/// <summary>One saved character, as the main screen lists it.</summary>
 public sealed class CharacterRow
 {
     internal SavedCharacter Character { get; init; } = new("", "", 0, 0, 0, 1, 0, 0);
@@ -22,14 +22,7 @@ public sealed class CharacterRow
     public string AccountText => Character.Account;
 }
 
-/// <summary>One subject of the restoration list, as the Play tab shows it.</summary>
-public sealed class RestoreRow
-{
-    public string Title { get; init; } = "";
-    public string PercentText { get; init; } = "";
-}
-
-/// <summary>One line of the SETUP checklist.</summary>
+/// <summary>One line of the components checklist in Settings.</summary>
 public sealed class ComponentRow
 {
     public string Key { get; init; } = "";
@@ -56,12 +49,13 @@ public sealed class PersonRow
 }
 
 /// <summary>
-/// AC2ModL, the launcher for Asheron's Call 2: Legions, in three tabs:
+/// AC2ModL, the launcher for Asheron's Call 2: Legions: one main screen, with the rest a link away at the bottom of the window.
 /// <list type="bullet">
-/// <item><b>PLAY</b>: your saved characters, the world (www.mod-ac2.net/legions, or this PC's own) and the account to sign in as.</item>
-/// <item><b>LOBBY</b>: chat rooms, whispers and a friends list, served by the site.</item>
-/// <item><b>SETUP</b>: every component needed to play or host and what AC2ModL can fetch for it, updates, and hosting the world.</item>
+/// <item><b>Play</b> (the main screen): your saved characters, the world (www.mod-ac2.net/legions, or this PC's own), the account to sign in as, and PLAY.</item>
+/// <item><b>Lobby</b>: chat rooms, whispers and a friends list, served by the site.</item>
+/// <item><b>Settings</b>: every component needed to play or host and what AC2ModL can fetch for it, updates, hosting the world, and the activity log.</item>
 /// </list>
+/// The bottom line also shows the latest activity (a click opens the whole log) and how far the restoration has come (a click opens the site).
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -73,9 +67,15 @@ public partial class MainWindow : Window
     private bool _starting;                     // while PLAY waits for a world to come up
     private readonly SideWorldBridge _bridge = new(); // the encrypted bridge to the site's Legions world, while one is played
     private string _signedPassword = "";        // the password the sign-in dialog gave, for the online world and the lobby
+    private string? _bridgeWarning;             // the bridge's last warning, already in the log (a failed join returns it: it is not written twice)
     private bool? _siteOnline;                  // whether the site's Legions world answered at the last look (null: not known)
     private int? _sitePlayers;
     private bool UseLocal => PlayLocalBox.IsChecked == true;
+    private PrivateWorld? _private;             // the private world chosen with "Join a private world…" (kept as its join link in the settings)
+    private bool _privateChosen;                // PLAY joins it, unless this PC's own world is ticked in Settings
+    private bool UsePrivate => !UseLocal && _privateChosen && _private is not null;
+    /// <summary>The account book's area for the world PLAY joins: a private world's own, else Legions (www.mod-ac2.net and this PC's world).</summary>
+    private string Area => UsePrivate ? _private!.Area : AccountBook.Legions;
 
     private readonly AccountBook _book = AccountBook.Load();
     private (string Area, string Name, DateTime Start)? _session;   // the account being played, for the play-time record
@@ -98,11 +98,12 @@ public partial class MainWindow : Window
 
         Title = AppInfo.Full;
         TitleVersion.Text = AppInfo.Short;
-        HeroVersion.Text = AppInfo.Short;
 
         _legionsFolder = _settings.GameFolder.Trim();
         PlayLocalBox.IsEnabled = LocalWorld.Installed;
         PlayLocalBox.IsChecked = _settings.World == "local" && LocalWorld.Installed;
+        _private = PrivateWorld.FromLink(_settings.PrivateWorld);
+        _privateChosen = _settings.World == "private" && _private is not null;
         AutoUpdateBox.IsChecked = _settings.CheckForUpdates;
         AccountBox.Text = _settings.Account.Length > 0 ? _settings.Account : LastUsedLegionsAccount();
         LogBox.Document.Blocks.Clear();
@@ -111,18 +112,18 @@ public partial class MainWindow : Window
         ChatLog.Document.PagePadding = new Thickness(0);
         ChatLog.IsReadOnly = true;
 
-        // "AC2ModL.exe --lobby | --setup" opens that tab; "--host" opens this PC's world to the site as soon as the window is up.
+        // "AC2ModL.exe --lobby | --settings" (or the older --setup) opens that page; "--host" opens this PC's world to the site as soon as the window is up.
         var launchArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
         bool Asked(string flag) => launchArgs.Contains(flag, StringComparer.OrdinalIgnoreCase);
         if (Asked("--lobby")) AreaLobby.IsChecked = true;
-        else if (Asked("--setup") || Asked("--host")) AreaSetup.IsChecked = true;
+        else if (Asked("--settings") || Asked("--setup") || Asked("--host")) AreaSetup.IsChecked = true;
         _loading = false;
 
         UpdateCheck.CleanUp();
         Log("AC2ModL ready.", LogKind.Good);
         if (DesktopShortcut.Refresh() is { } shortcut) Log($"The desktop shortcut is now named \"{shortcut}\".", LogKind.Info);
         ApplyArea();
-        if (GameInstall.Check(_legionsFolder) is { } clientProblem) Log(clientProblem + " Open SETUP to choose the folder.", LogKind.Warn);
+        if (GameInstall.Check(_legionsFolder) is { } clientProblem) Log(clientProblem + " Open Settings to choose the folder.", LogKind.Warn);
         else Log($"Found Asheron's Call 2: Legions client {GameInstall.ClientVersion(_legionsFolder)} in {_legionsFolder}", LogKind.Good);
 
         _bridge.Disconnected += reason => Dispatcher.Invoke(() =>
@@ -155,7 +156,7 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
-    // ---------------------------------------------------------------- tabs
+    // ---------------------------------------------------------------- the main screen, the Lobby and Settings (the links at the bottom)
 
     private void OnAreaChanged(object sender, RoutedEventArgs e)
     {
@@ -168,10 +169,26 @@ public partial class MainWindow : Window
         PlayGrid.Visibility = InPlay ? Visibility.Visible : Visibility.Collapsed;
         LobbyGrid.Visibility = InLobby ? Visibility.Visible : Visibility.Collapsed;
         SetupGrid.Visibility = InSetup ? Visibility.Visible : Visibility.Collapsed;
-        PlayButton.Visibility = InPlay ? Visibility.Visible : Visibility.Collapsed;
+        PlayBar.Visibility = InPlay ? Visibility.Visible : Visibility.Collapsed;
+        LastActivity.Visibility = InSetup ? Visibility.Hidden : Visibility.Visible; // Settings shows the whole log; Hidden keeps the links where they are
         if (InPlay) { RefreshCharacters(); Refresh(); }
         else if (InLobby) ShowLobby();
-        else RefreshSetup();
+        else
+        {
+            RefreshSetup();
+            // The log only scrolls while it is shown: bring its newest lines into view once Settings is laid out.
+            _ = Dispatcher.BeginInvoke(() => LogBox.ScrollToEnd(), DispatcherPriority.Loaded);
+        }
+    }
+
+    /// <summary>The latest-activity line: opens Settings, where the whole log is.</summary>
+    private void OnLastActivityClick(object sender, RoutedEventArgs e) => AreaSetup.IsChecked = true;
+
+    /// <summary>The restoration link: the site's page, where the list is drawn in full.</summary>
+    private void OnRestorationClick(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(Restoration.Page) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) { Log($"Could not open {Restoration.Page}: {ex.Message}", LogKind.Warn); }
     }
 
     // ---------------------------------------------------------------- play state
@@ -209,7 +226,7 @@ public partial class MainWindow : Window
         else if (inputs is not null)
         {
             var named = Validation.CheckAccount(inputs.Account) is null;
-            var where = UseLocal ? "the world on this PC" : "Legions at www.mod-ac2.net";
+            var where = UseLocal ? "the world on this PC" : UsePrivate ? $"the private world {_private!.Address}" : "Legions at www.mod-ac2.net";
             StatusText.Text = named ? $"Ready: {where} as {inputs.Account}" : $"Ready: {where}";
             SubStatusText.Text = _settings.AskSignIn ? "Press Play to sign in and start the Legions client." : "Press Play to start the Legions client.";
         }
@@ -220,10 +237,25 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The world on the Play tab: which one, whether it is up, and what Play will do.</summary>
+    /// <summary>The world on the main screen: which one, whether it is up, and what Play will do.</summary>
     private void ShowWorldCard()
     {
-        if (UseLocal)
+        MainWorldLink.Visibility = MainWorldDot.Visibility = UsePrivate ? Visibility.Visible : Visibility.Collapsed;
+        RegisterButton.ToolTip = UsePrivate ? $"Create an account on {_private!.Address} with a PIN code (when its host lets players make accounts)"
+            : "Create an account on www.mod-ac2.net/legions with a PIN code";
+        if (UsePrivate)
+        {
+            RegisterButton.Visibility = Visibility.Visible;
+            WorldTitle.Text = "WORLD  ·  PRIVATE  ·  " + _private!.Address.ToUpperInvariant();
+            OnlineStatus.Text = "●  a world a player hosts";
+            OnlineStatus.Foreground = (Brush)FindResource("SilverHi");
+            WorldDetail.Text = _private.Endpoint.Scheme == "wss"
+                ? "Reached at its host's own secure address (a Cloudflare tunnel)."
+                : "Reached directly at its address and port (its host's network or the internet).";
+            PlayNote.Text = "Sign in with this world's own account and PIN code, not your www.mod-ac2.net one, and keep AC2ModL open while you play. " +
+                            "New on this world? REGISTER, if its host lets players make accounts; otherwise ask the host for one.";
+        }
+        else if (UseLocal)
         {
             WorldTitle.Text = "WORLD  ·  THIS PC";
             var running = LocalWorld.Running() is not null;
@@ -250,15 +282,16 @@ public partial class MainWindow : Window
                 false => "The site answers, but the host PC is not serving the world right now.",
                 _ => "The site's Legions world could not be reached (it may not be open yet, or there is no connection).",
             };
-            PlayNote.Text = "Press PLAY, sign in with your account name and PIN code, and keep AC2ModL open while you play. New here? Press REGISTER to make an account. " +
-                            "The game's own character screen lists your characters.";
+            PlayNote.Text = "Press PLAY, sign in with your account name and PIN code, and keep AC2ModL open while you play. " +
+                            "Characters made online are listed on the game's own character screen.";
         }
     }
 
     private void PersistFields()
     {
         _settings.GameFolder = _legionsFolder;
-        _settings.World = UseLocal ? "local" : "online";
+        _settings.World = UseLocal ? "local" : UsePrivate ? "private" : "online";
+        _settings.PrivateWorld = _private?.Link ?? _settings.PrivateWorld;
         _settings.Account = AccountBox.Text.Trim();
         SettingsStore.Save(_settings);
     }
@@ -274,9 +307,15 @@ public partial class MainWindow : Window
             LogKind.Bad => "Danger",
             _ => "Silver",
         });
-        var line = new Paragraph(new Run($"{DateTime.Now:HH:mm:ss}  {text}") { Foreground = brush }) { Margin = new Thickness(0, 0, 0, 2) };
+        var stamped = $"{DateTime.Now:HH:mm:ss}  {text}";
+        var line = new Paragraph(new Run(stamped) { Foreground = brush }) { Margin = new Thickness(0, 0, 0, 2) };
         LogBox.Document.Blocks.Add(line);
         LogBox.ScrollToEnd();
+
+        // The bottom line repeats the newest entry, quieter, so the main screen still says what just happened.
+        LastActivityText.Text = stamped;
+        LastActivityText.Foreground = kind switch { LogKind.Warn or LogKind.Bad => brush, LogKind.Good => (Brush)FindResource("Silver"), _ => (Brush)FindResource("SilverLo") };
+        LastActivity.ToolTip = stamped + "\n\nThe whole activity log is in Settings.";
     }
 
     private void OnFieldChanged(object sender, RoutedEventArgs e) => Refresh();
@@ -291,13 +330,6 @@ public partial class MainWindow : Window
     private async Task RefreshSiteStatusAsync()
     {
         (_siteOnline, _sitePlayers) = await SideWorldBridge.AskStatusAsync();
-        HeroWorld.Text = _siteOnline switch
-        {
-            true => _sitePlayers is { } n ? $"●  online  ·  {n} in the world" : "●  online",
-            false => "●  offline  ·  the host PC is not serving it",
-            _ => "●  not reachable",
-        };
-        HeroWorld.Foreground = (Brush)FindResource(_siteOnline == true ? "GoldHi" : _siteOnline == false ? "Amber" : "SilverLo");
         ShowWorldCard();
         if (InSetup && !_setupBusy) RefreshSetup();
     }
@@ -311,8 +343,8 @@ public partial class MainWindow : Window
         if (inputs is null) { Log(problem ?? "Not ready.", LogKind.Bad); return; }
 
         // Online: is the world answering? If not, say why, and offer this PC's own world rather than a game that would only sit at
-        // "Searching for logon server".
-        if (!UseLocal)
+        // "Searching for logon server". (A private world answers for itself when its bridge is asked: ConnectAsync says why if not.)
+        if (!UseLocal && !UsePrivate)
         {
             await RefreshSiteStatusAsync();
             if (_siteOnline != true)
@@ -334,21 +366,21 @@ public partial class MainWindow : Window
         _signedPassword = "";
         // An account this PC's world had before PIN codes is closed to the online door until its host (this PC) gives it one. The host is the person
         // at this keyboard, so that is done below instead of asking for a PIN the world does not have yet.
-        var needsHostPin = online && HostAccountNeedsPin(inputs.Account);
+        var needsHostPin = online && !UsePrivate && HostAccountNeedsPin(inputs.Account);
         // The online world asks for the account's PIN code, so the dialog opens whenever there is none to use (it always opens when asked to).
-        if (!needsHostPin && (_settings.AskSignIn || online && SavedPassword(inputs.Account) is null))
+        if (!needsHostPin && (_settings.AskSignIn || online && SavedPassword(inputs.Account, Area) is null))
         {
             var account = AskSignIn(inputs.Account, playing: true, needsPassword: online);
             if (account is null) return; // cancelled
             inputs = inputs with { Account = account };
-            needsHostPin = online && HostAccountNeedsPin(inputs.Account); // the dialog may have named another account
+            needsHostPin = online && !UsePrivate && HostAccountNeedsPin(inputs.Account); // the dialog may have named another account
         }
         if (needsHostPin)
         {
             if (await GiveHostAccountPinAsync(inputs.Account) is not { } ownerPin) return; // the host chose not to, or it did not work (said in the log)
             _signedPassword = ownerPin;
         }
-        if (online && _signedPassword.Length == 0) _signedPassword = SavedPassword(inputs.Account) ?? "";
+        if (online && _signedPassword.Length == 0) _signedPassword = SavedPassword(inputs.Account, Area) ?? "";
         if (online && _signedPassword.Length == 0) { Log("The online world needs the account's PIN code. Press SIGN IN… to enter it, or REGISTER for a new account.", LogKind.Bad); return; }
 
         PersistFields();
@@ -361,9 +393,12 @@ public partial class MainWindow : Window
         {
             if (online)
             {
-                StatusText.Text = "Connecting to the online Legions world…";
-                SubStatusText.Text = "Signing in through the encrypted bridge to www.mod-ac2.net.";
-                failed = await _bridge.ConnectAsync(SideWorldBridge.SiteEndpoint, SideWorldBridge.Code, inputs.Account, _signedPassword,
+                StatusText.Text = UsePrivate ? $"Connecting to the private world {_private!.Address}…" : "Connecting to the online Legions world…";
+                SubStatusText.Text = UsePrivate ? "Signing in through the world's own bridge with this world's PIN code."
+                    : "Signing in through the encrypted bridge to www.mod-ac2.net.";
+                _bridgeWarning = null;
+                failed = await _bridge.ConnectAsync(UsePrivate ? _private!.Endpoint : SideWorldBridge.SiteEndpoint, UsePrivate ? _private!.Code : SideWorldBridge.Code,
+                                                    inputs.Account, _signedPassword,
                                                     (line, warning) => Dispatcher.Invoke(() => LogBridge(line, warning)), CancellationToken.None);
                 host = LocalWorld.Host; // the game is pointed at the bridge on this PC
                 port = _bridge.Port;
@@ -377,12 +412,12 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { failed = ex.Message; }
         finally { _signedPassword = ""; _starting = false; }
-        if (failed is not null) { Log(failed, LogKind.Bad); _bridge.Stop(); Refresh(); return; }
+        if (failed is not null) { if (failed != _bridgeWarning) Log(failed, LogKind.Bad); _bridgeWarning = null; _bridge.Stop(); Refresh(); return; }
 
         try
         {
             Track(GameLauncher.Start(inputs.Folder, host, port, inputs.Account, _settings.ReadOnlyDat), "The game");
-            StartSession(AccountBook.Legions, inputs.Account, online ? SideWorldBridge.Site : host);
+            StartSession(Area, inputs.Account, UsePrivate ? _private!.Address : online ? SideWorldBridge.Site : host);
             Log($"Started Legions (process {_game!.Id}) as {inputs.Account}.", LogKind.Good);
             Log(online ? "Keep AC2ModL open while you play online. If the game shows a Configuration window, press OK; connecting can take about 30 seconds."
                        : "If the game shows a Configuration window, press OK. Connecting can take about 30 seconds.", LogKind.Info);
@@ -400,6 +435,7 @@ public partial class MainWindow : Window
     private void LogBridge(string line, bool warning)
     {
         if (line.StartsWith("[latency]", StringComparison.Ordinal) || line.StartsWith("[progress:", StringComparison.Ordinal)) return;
+        if (warning) _bridgeWarning = line;
         Log(line, warning ? LogKind.Warn : LogKind.Info);
     }
 
@@ -421,16 +457,17 @@ public partial class MainWindow : Window
         Refresh();
     }
 
-    private string? SavedPassword(string account)
+    /// <summary>The PIN code kept for an account of that world (<see cref="Area"/>: a private world's accounts are its own).</summary>
+    private string? SavedPassword(string account, string area)
     {
-        var entry = _book.Find(AccountBook.Legions, account);
+        var entry = _book.Find(area, account);
         return entry is null ? null : _book.ReadPassword(entry) is { Length: > 0 } password ? password : null;
     }
 
     /// <summary>Keeps a PIN code in the account book (sealed for this Windows user) when asked to; otherwise forgets any kept one.</summary>
-    private void RememberPin(string account, string pin, bool remember)
+    private void RememberPin(string account, string pin, bool remember, string area)
     {
-        var entry = _book.Add(AccountBook.Legions, account, "", "typed");
+        var entry = _book.Add(area, account, "", "typed");
         if (remember) _book.SavePassword(entry, pin);
         else _book.ForgetPassword(entry);
         _book.Save();
@@ -452,7 +489,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task<string?> GiveHostAccountPinAsync(string account)
     {
-        if (HostAccounts.NeedsPassword(LocalWorld.CharactersFile, LocalWorld.AccountsFile, account) is not { } characters) return SavedPassword(account) ?? "";
+        if (HostAccounts.NeedsPassword(LocalWorld.CharactersFile, LocalWorld.AccountsFile, account) is not { } characters) return SavedPassword(account, AccountBook.Legions) ?? "";
         var dialog = new PinDialog(PinMode.SetPin, account, SideWorldBridge.Site, characters) { Owner = this };
         if (dialog.ShowDialog() != true)
         {
@@ -465,7 +502,7 @@ public partial class MainWindow : Window
         catch (Exception ex) { failed = ex.Message; }
         finally { _starting = false; }
         if (failed is not null) { Log(failed, LogKind.Bad); Refresh(); return null; }
-        RememberPin(account, dialog.Pin, dialog.Remember);
+        RememberPin(account, dialog.Pin, dialog.Remember, AccountBook.Legions);
         Log($"The PIN code of {account} is set on this PC's world.", LogKind.Good);
         return dialog.Pin;
     }
@@ -474,6 +511,7 @@ public partial class MainWindow : Window
     private async void OnRegisterClick(object sender, RoutedEventArgs e)
     {
         if (_starting) return;
+        if (UsePrivate) { await RegisterOnPrivateWorldAsync(_private!); return; }
         await RefreshSiteStatusAsync();
         if (_siteOnline != true)
         {
@@ -494,10 +532,60 @@ public partial class MainWindow : Window
         finally { _starting = false; }
         if (failed is not null) { Log("Register: " + failed, LogKind.Bad); Refresh(); return; }
 
-        RememberPin(dialog.AccountName, dialog.Pin, dialog.Remember);
+        RememberPin(dialog.AccountName, dialog.Pin, dialog.Remember, AccountBook.Legions);
         AccountBox.Text = dialog.AccountName;
         PersistFields();
         Log($"Account {dialog.AccountName} is registered on {SideWorldBridge.Site}. Press PLAY LEGIONS to sign in with its PIN code.", LogKind.Good);
+        Refresh();
+    }
+
+    /// <summary>REGISTER on a private world: the same account-and-PIN making, asked of that world's own bridge (its host may keep it closed).</summary>
+    private async Task RegisterOnPrivateWorldAsync(PrivateWorld world)
+    {
+        var dialog = new PinDialog(PinMode.Register, "", world.Address) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        _starting = true; Refresh();
+        StatusText.Text = $"Registering {dialog.AccountName} on {world.Address}…";
+        SubStatusText.Text = "Asking the private world to make the account.";
+        string? failed;
+        try { failed = await SideWorldBridge.RegisterAsync(world.Endpoint, world.Code, dialog.AccountName, dialog.Pin, CancellationToken.None); }
+        catch (Exception ex) { failed = ex.Message; }
+        finally { _starting = false; }
+        if (failed is not null) { Log($"Register on {world.Address}: {failed}", LogKind.Bad); Refresh(); return; }
+        RememberPin(dialog.AccountName, dialog.Pin, dialog.Remember, world.Area);
+        AccountBox.Text = dialog.AccountName;
+        PersistFields();
+        Log($"Account {dialog.AccountName} is registered on the private world {world.Address}. Press PLAY LEGIONS to sign in with its PIN code.", LogKind.Good);
+        Refresh();
+    }
+
+    /// <summary>"Join a private world…": its address and server code (or a join link); PLAY then joins it until "Back to www.mod-ac2.net".</summary>
+    private void OnJoinWorldClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new JoinDialog(_settings.RecentPrivateWorlds, _private) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.World is not { } world) return;
+        _private = world;
+        _privateChosen = true;
+        // Newest first, one entry a world (by its address), eight at most.
+        _settings.RecentPrivateWorlds = new[] { world.Link }.Concat(_settings.RecentPrivateWorlds
+            .Where(link => PrivateWorld.FromLink(link) is { } old && !old.Address.Equals(world.Address, StringComparison.OrdinalIgnoreCase)))
+            .Take(8).ToList();
+        _loading = true;
+        PlayLocalBox.IsChecked = false; // a private world, not this PC's own
+        _loading = false;
+        AccountBox.Text = LastUsedLegionsAccount(world.Area);
+        PersistFields();
+        Log($"PLAY now joins the private world {world.Address}. Sign in with that world's account and PIN code (REGISTER if you have none there).", LogKind.Good);
+        Refresh();
+    }
+
+    private void OnMainWorldClick(object sender, RoutedEventArgs e)
+    {
+        _privateChosen = false;
+        AccountBox.Text = LastUsedLegionsAccount(AccountBook.Legions);
+        PersistFields();
+        Log("PLAY joins Legions at www.mod-ac2.net again.", LogKind.Good);
+        _ = RefreshSiteStatusAsync();
         Refresh();
     }
 
@@ -508,22 +596,27 @@ public partial class MainWindow : Window
         Refresh();
     }
 
-    // ---------------------------------------------------------------- restoration (Play tab)
+    // ---------------------------------------------------------------- restoration (the link at the bottom)
 
-    /// <summary>Shows how far the Legions restoration has come: the comment, the total and the five subjects, each from 1 to 100%.</summary>
+    /// <summary>
+    /// Shows how far the Legions restoration has come on the restoration link: the total on the link, the comment and the five subjects
+    /// (each from 1 to 100%) in its tooltip. The site's page draws the whole list.
+    /// </summary>
     private async Task LoadRestorationAsync()
     {
         var info = await Restoration.LoadAsync();
-        if (info is null) return; // the plain "being restored" line stays
-        RestoreTotal.Text = info.Total + "%";
-        RestoreComment.Text = Restoration.FirstSentence(info.Comment) is { Length: > 0 } sentence ? sentence : RestoreComment.Text;
-        RestoreList.ItemsSource = info.Subjects.Select(s => new RestoreRow { Title = $"{s.Id}  {s.Title}", PercentText = s.Percent + "%" }).ToList();
-        RestoreTrack.Visibility = Visibility.Visible;
-        _ = Dispatcher.BeginInvoke(() => SetBar(RestoreTrack, RestoreFill, info.Total / 100.0), DispatcherPriority.Loaded);
-        RestoreTotal.ToolTip = $"Legions restored: {info.Total}%  ·  www.mod-ac2.net/legions" + (info.Updated.Length > 0 ? $"  ·  updated {info.Updated}" : "");
+        if (info is null) return; // the plain "Restoration" link stays
+        RestorePercent.Text = $"  {info.Total}%";
+        var lines = new List<string> { $"Legions restored: {info.Total}%" + (info.Updated.Length > 0 ? $"  ·  updated {info.Updated}" : "") };
+        if (Restoration.FirstSentence(info.Comment) is { Length: > 0 } sentence) lines.Add(sentence);
+        lines.Add("");
+        lines.AddRange(info.Subjects.Select(s => $"{s.Id}.  {s.Title}:  {s.Percent}%"));
+        lines.Add("");
+        lines.Add("Click to see the whole list on www.mod-ac2.net/legions.");
+        RestoreLink.ToolTip = string.Join("\n", lines);
     }
 
-    // ---------------------------------------------------------------- characters (Play tab)
+    // ---------------------------------------------------------------- characters (the main screen)
 
     private void RefreshCharacters()
     {
@@ -562,14 +655,16 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The Legions account used most recently, or the first one saved; empty when the book has none.</summary>
-    private string LastUsedLegionsAccount() =>
-        _book.For(AccountBook.Legions).OrderByDescending(a => a.LastPlayed ?? DateTime.MinValue).FirstOrDefault()?.Name ?? "";
+    private string LastUsedLegionsAccount(string? area = null) =>
+        _book.For(area ?? Area).OrderByDescending(a => a.LastPlayed ?? DateTime.MinValue).FirstOrDefault()?.Name ?? "";
 
     /// <summary>Opens the sign-in dialog. Returns the account name to use, or null if it was cancelled.</summary>
-    private string? AskSignIn(string initialName, bool playing, bool needsPassword = false)
+    private string? AskSignIn(string initialName, bool playing, bool needsPassword = false, string? area = null)
     {
-        if (initialName.Length == 0) initialName = LastUsedLegionsAccount();
-        var dialog = new SignInDialog(_book, initialName, UseLocal && playing ? "this PC" : SideWorldBridge.Site, playing, _settings.AskSignIn, needsPassword) { Owner = this };
+        area ??= Area;
+        if (initialName.Length == 0) initialName = LastUsedLegionsAccount(area);
+        var server = UseLocal && playing ? "this PC" : area == AccountBook.Legions ? SideWorldBridge.Site : _private?.Address ?? SideWorldBridge.Site;
+        var dialog = new SignInDialog(_book, initialName, server, playing, _settings.AskSignIn, needsPassword, area) { Owner = this };
         if (dialog.ShowDialog() != true) return null;
 
         _settings.AskSignIn = dialog.AskEachTime;
@@ -615,20 +710,17 @@ public partial class MainWindow : Window
         var connected = _lobby.Connected;
         ChatPanel.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
         LobbyConnectPanel.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
-        PlayButton.Visibility = Visibility.Collapsed;
         PeopleActions.IsEnabled = connected;
-        StatusText.Text = connected ? $"In the lobby as {_lobby.Name}" : "Lobby";
-        SubStatusText.Text = connected ? "Rooms, whispers and friends, served by www.mod-ac2.net." : "Sign in to chat with the other Legions players.";
         if (connected) RebuildPeople();
     }
 
     private async void OnLobbyConnect(object sender, RoutedEventArgs e)
     {
         var account = AccountBox.Text.Trim();
-        var password = Validation.CheckAccount(account) is null ? SavedPassword(account) ?? "" : "";
+        var password = Validation.CheckAccount(account) is null ? SavedPassword(account, AccountBook.Legions) ?? "" : "";
         if (password.Length == 0)
         {
-            var name = AskSignIn(account, playing: false, needsPassword: true);
+            var name = AskSignIn(account, playing: false, needsPassword: true, area: AccountBook.Legions); // the lobby is www.mod-ac2.net's
             if (name is null) return;
             account = name; password = _signedPassword; _signedPassword = "";
         }
@@ -816,6 +908,8 @@ public partial class MainWindow : Window
             _update = info;
             UpdateLatest.Text = $"site    {info.Short}";
             UpdateNotes.Text = info.Notes.Length > 0 ? string.Join(Environment.NewLine, info.Notes.Select(n => "·  " + n)) : "";
+            NotesToggle.Visibility = UpdateNotes.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (UpdateNotes.Text.Length == 0) ShowNotes(false);
             if (UpdateCheck.IsNewer(info))
             {
                 _engineOffered = false;
@@ -829,7 +923,7 @@ public partial class MainWindow : Window
             }
             if (InSetup && !_setupBusy) RefreshSetup();
         }
-        finally { CheckUpdateButton.IsEnabled = true; UpdateCurrent.Text = $"this    {AppInfo.Short}"; }
+        finally { CheckUpdateButton.IsEnabled = true; UpdateCurrent.Text = $"this    {AppInfo.Short}"; RefreshUpdateTimes(); }
     }
 
     private void ShowUpdateBanner(UpdateInfo info)
@@ -845,7 +939,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// With AC2ModL itself up to date: offers the site's world engine in the banner when the one installed on this PC is older, and takes
-    /// the banner away when it is not (or no engine is installed; the SETUP tab offers the first download).
+    /// the banner away when it is not (or no engine is installed; Settings offers the first download).
     /// </summary>
     private void RefreshEngineBanner(UpdateInfo? info, bool announce)
     {
@@ -860,7 +954,7 @@ public partial class MainWindow : Window
         var name = Components.EngineText(engine.Version);
         UpdateTitle.Text = $"WORLD UPDATE READY  ·  Legions world engine {name}";
         UpdateDetail.Text = (info is { Notes.Length: > 0 } ? info.Notes[0] + " " : "") +
-                            $"Stop the world first (SETUP). The download is {GameInstall.FormatSize(engine.Size)} and is checked before it is installed.";
+                            $"Stop the world first (Settings). The download is {GameInstall.FormatSize(engine.Size)} and is checked before it is installed.";
         UpdateButton.Content = "UPDATE WORLD";
         UpdateButton.IsEnabled = true;
         UpdateTrack.Visibility = Visibility.Collapsed;
@@ -868,17 +962,26 @@ public partial class MainWindow : Window
         if (announce && first) Log($"A newer Legions world engine is ready: {name}. Stop the world, then press UPDATE WORLD at the top of the window.", LogKind.Good);
     }
 
-    /// <summary>The banner's button while it offers the world engine: the same download as the engine's row on the SETUP tab.</summary>
+    /// <summary>The banner's button while it offers the world engine: the same download as the engine's row in Settings.</summary>
     private async Task UpdateEngineFromBannerAsync()
     {
         if (_setupBusy || _updateBusy) return;
         UpdateButton.IsEnabled = false;
         UpdateDetail.Text = "Downloading the world engine…";
         var done = await RunComponentAsync(Components.EngineKey); // refreshes the banner itself when it is through
-        if (!done && _engineOffered) UpdateDetail.Text = "The world engine was not updated (the log below says why). If the world is running, stop it on the SETUP tab, then press UPDATE WORLD again.";
+        if (!done && _engineOffered) UpdateDetail.Text = "The world engine was not updated. See the activity log in Settings for details. If the world is running, stop it in Settings, then press UPDATE WORLD again.";
     }
 
     private async void OnCheckUpdates(object sender, RoutedEventArgs e) => await CheckUpdatesAsync(silent: false);
+
+    /// <summary>The release notes in Settings stay folded (so the hosting buttons below them stay in view) until asked for.</summary>
+    private void OnNotesToggle(object sender, RoutedEventArgs e) => ShowNotes(UpdateNotes.Visibility != Visibility.Visible);
+
+    private void ShowNotes(bool show)
+    {
+        UpdateNotes.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        NotesToggle.Content = show ? "Hide release notes" : "Show release notes";
+    }
 
     private void OnAutoUpdateChanged(object sender, RoutedEventArgs e)
     {
@@ -914,6 +1017,9 @@ public partial class MainWindow : Window
             return;
         }
         _updateInstalled = true;
+        _settings.LauncherUpdate = new($"{info.Version}.{info.Build}", DateTimeOffset.UtcNow, info.App.PublishedAt);
+        PersistFields();
+        RefreshUpdateTimes();
         UpdateTitle.Text = $"UPDATED  ·  AC2ModL {info.Short} is installed";
         UpdateDetail.Text = "It starts the next time you open AC2ModL. Restart now to use it.";
         UpdateButton.Content = "RESTART NOW";
@@ -936,9 +1042,34 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- setup: components and hosting
 
+    private void RefreshUpdateTimes()
+    {
+        static string Time(DateTimeOffset stamp) => stamp.ToLocalTime().ToString("g");
+        static string Installed(InstalledUpdate? update) => update is null
+            ? "No install recorded"
+            : $"{Time(update.InstalledAt)} ({update.Version})";
+        static DateTimeOffset? LatestRelease(SiteFile? site, string? siteVersion, InstalledUpdate? local)
+        {
+            if (site is null) return local?.PublishedAt;
+            if (Version.TryParse(local?.Version, out var installed) &&
+                Version.TryParse(siteVersion, out var offered) && installed >= offered)
+                return installed == offered ? site.PublishedAt ?? local!.PublishedAt : local!.PublishedAt;
+            return site.PublishedAt;
+        }
+
+        var latestApp = LatestRelease(_update?.App, _update is { } latest ? $"{latest.Version}.{latest.Build}" : null, _settings.LauncherUpdate);
+        var appPublished = latestApp is { } app ? Time(app)
+            : !string.IsNullOrEmpty(_update?.Released) ? _update.Released : "Unavailable";
+        var enginePublished = LatestRelease(_update?.Engine, _update?.Engine?.Version, _settings.EngineUpdate);
+        UpdateTimes.Text = $"Launcher published  {appPublished}\n" +
+            $"Launcher installed  {Installed(_settings.LauncherUpdate)}\n" +
+            $"World engine published  {(enginePublished is { } engine ? Time(engine) : "Unavailable")}\n" +
+            $"World engine installed  {Installed(_settings.EngineUpdate)}";
+    }
+
     private void RefreshSetup()
     {
-        PlayButton.Visibility = Visibility.Collapsed;
+        RefreshUpdateTimes();
         UpdateCurrent.Text = $"this    {AppInfo.Short}";
         if (_update is null) UpdateLatest.Text = "site    not checked yet";
 
@@ -953,9 +1084,6 @@ public partial class MainWindow : Window
         var have = rows.Count(r => r.Glyph == "✔");
         ComponentTotals.Text = $"{have} of {rows.Count} ready";
         GetAllButton.IsEnabled = !_setupBusy && rows.Any(r => r.Action.Length > 0 && r.Key != Components.ClientKey);
-
-        StatusText.Text = "Setup";
-        SubStatusText.Text = rows.Any(r => r.Glyph == "✖") ? "Something needed to play is missing." : "Everything needed to play is in place.";
         RefreshWorld();
     }
 
@@ -1006,7 +1134,12 @@ public partial class MainWindow : Window
                     what = "the Legions world engine";
                     SetupNote.Text = "Downloading the engine…";
                     failed = _update?.Engine is { } engine ? await Components.InstallEngineAsync(engine, progress, CancellationToken.None) : "The site does not offer the engine.";
-                    if (failed is null && LocalWorld.EngineVersion() is { } now) what += $" {now.ToString(3)} (build {Math.Max(now.Revision, 0)})";
+                    if (failed is null && LocalWorld.EngineVersion() is { } now)
+                    {
+                        what += $" {now.ToString(3)} (build {Math.Max(now.Revision, 0)})";
+                        _settings.EngineUpdate = new(now.ToString(), DateTimeOffset.UtcNow, _update?.Engine?.PublishedAt);
+                        PersistFields();
+                    }
                     break;
                 case Components.DataKey:
                     what = "the Legions world data";
@@ -1045,7 +1178,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The world's state on the Setup tab: the start/stop and host buttons and a line saying what is up.</summary>
+    /// <summary>The world's state in Settings: the start/stop and host buttons and a line saying what is up.</summary>
     private void RefreshWorld()
     {
         var installed = LocalWorld.Installed;

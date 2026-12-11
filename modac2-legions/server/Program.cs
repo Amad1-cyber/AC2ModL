@@ -107,6 +107,7 @@ internal static class Program
         var tunnelHost = false;
         var tunnelPort = 29500;
         var lanPort = 0; // players on the host's own network join directly (LanDiscovery.cs); 0: not offered
+        var wan = false; // --wan on: the --lan-port listener also takes players from the internet (a forwarded port, or a rented server's public address)
         var token = "";
         var join = "";
         var data = Path.Combine(AppContext.BaseDirectory, "characters.json");
@@ -150,6 +151,7 @@ internal static class Program
                 case "--tunnel-host": tunnelHost = true; break;
                 case "--tunnel-port" when int.TryParse(value, out var tp) && tp is > 0 and < 65535: tunnelPort = tp; i++; break;
                 case "--lan-port" when int.TryParse(value, out var lp) && lp is >= 0 and < 65535: lanPort = lp; i++; break;
+                case "--wan" when value is "on" or "off": wan = value == "on"; i++; break;
                 case "--token" when value.Length > 0: token = value; i++; break;
                 case "--join" when value.Length > 0: join = value; i++; break;
                 case "--movecheck" when value is "log" or "refuse": refuseFastMoves = value == "refuse"; i++; break;
@@ -172,7 +174,7 @@ internal static class Program
                 default:
                     Console.WriteLine("Usage: MODAC2.Server [--port 9000] [--bind 0.0.0.0] [--name Kingsland] [--address www.example.net] " +
                                       "[--dats \"GAME FOLDER\"] [--require-world-data] [--stop-on-input-close] [--editor-runtime DIR] [--world-craft FILE] [--craft-export] [--data characters.json] [--movecheck refuse|log] [--title-seconds 4] [--verbose] [--dev]\n" +
-                                      "       MODAC2.Server --tunnel-host --token TOKEN [--port 9000] [--tunnel-port 29500] [--passwords on|off] [--data characters.json]\n" +
+                                      "       MODAC2.Server --tunnel-host --token TOKEN [--port 9000] [--tunnel-port 29500] [--lan-port 9450 [--wan on]] [--passwords on|off] [--data characters.json]\n" +
                                       "       MODAC2.Server --join wss://host/b#TOKEN [--port 9000] [--account NAME]  (password in BRIDGE_PASSWORD)\n" +
                                       "       MODAC2.Server --join wss://host/b#TOKEN --account NAME --change-password  (current in BRIDGE_PASSWORD, new in BRIDGE_NEW_PASSWORD)\n" +
                                       "       MODAC2.Server --cloud --dats \"GAME FOLDER\" [--data characters.json]  (JOIN_TOKEN, ADMIN_TOKEN, SAVE_URL, PORT)");
@@ -194,10 +196,17 @@ internal static class Program
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { /* the console log still works */ }
         // A cloud world's log goes to Cloudflare: it names the world, not the program.
         Log.Info(cloud ? $"{name} world server {version}" : $"MOD-AC2S Legions server {version}");
+        // A world's own rules (rules.json beside its characters, ServerRules.cs, written by the Legions Server Tool): with a rules file
+        // the test commands follow the rules, not --dev. Without one nothing changes.
+        if (!craftExport)
+        {
+            ServerRules.Load(data);
+            if (ServerRules.Loaded) dev = ServerRules.Current.DevWorld;
+        }
 
         if (tunnelHost || join.Length > 0)
             return RunBridge(tunnelHost, join, port, address, tunnelPort, lanPort, token, passwords, data, account,
-                             Environment.GetEnvironmentVariable("BRIDGE_PASSWORD") ?? "", changePassword);
+                             Environment.GetEnvironmentVariable("BRIDGE_PASSWORD") ?? "", changePassword, wan);
         if (cloud)
         {
             if (dats.Length == 0) { Log.Warn("--cloud needs --dats with the world data."); return 2; }
@@ -360,7 +369,7 @@ internal static class Program
     /// tunnel can reach it. <c>--tunnel-host</c> sits in front of a running server; <c>--join</c> is the visiting player's end.
     /// </summary>
     private static int RunBridge(bool host, string join, int port, IPAddress address, int tunnelPort, int lanPort, string token,
-        bool passwords, string data, string account, string password, bool changePassword = false)
+        bool passwords, string data, string account, string password, bool changePassword = false, bool wan = false)
     {
         // "drop-sessions" on a host bridge's input cuts every player's WebSocket as a network failure would: a test aid (the player's bridge then comes back by itself).
         using var cancel = StopOnRequest(line => { if (host && line.Equals("drop-sessions", StringComparison.OrdinalIgnoreCase)) Log.Info($"Dropped {TunnelHost.DropAll()} session(s) (a test)."); });
@@ -372,7 +381,7 @@ internal static class Program
                 return 2;
             }
             var target = address.Equals(IPAddress.Any) ? IPAddress.Loopback : address;
-            return new TunnelHost(tunnelPort, token, target, port, passwords, data, lanPort: lanPort).RunAsync(cancel.Token).GetAwaiter().GetResult();
+            return new TunnelHost(tunnelPort, token, target, port, passwords, data, lanPort: lanPort, wanOpen: wan).RunAsync(cancel.Token).GetAwaiter().GetResult();
         }
         if (!TunnelLink.TryParse(join, out var endpoint, out var joinToken))
         {

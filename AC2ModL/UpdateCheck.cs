@@ -1,11 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 
 namespace AC2ModL;
 
 /// <summary>A file the site offers: where it is, how big, and its SHA-256 (the launcher refuses a download that does not match).</summary>
-internal sealed record SiteFile(string Url, long Size, string Sha256, string Version);
+internal sealed record SiteFile(string Url, long Size, string Sha256, string Version, DateTimeOffset? PublishedAt = null);
 
 /// <summary>What www.mod-ac2.net/legions/update.json says is the newest AC2ModL (and, when the host offers it, the Legions world engine).</summary>
 internal sealed record UpdateInfo(string Version, int Build, string Released, string[] Notes, SiteFile App, SiteFile? Engine)
@@ -40,7 +41,7 @@ internal static class UpdateCheck
             var version = root.GetProperty("version").GetString() ?? "";
             if (!Version.TryParse(version, out _)) return null;
             var build = root.TryGetProperty("build", out var b) && b.TryGetInt32(out var n) ? n : 0;
-            var released = root.TryGetProperty("released", out var r) ? r.GetString() ?? "" : "";
+            var released = ReadText(root, "released") ?? ReadText(root, "published") ?? "";
             var notes = root.TryGetProperty("notes", out var list) && list.ValueKind == JsonValueKind.Array
                 ? list.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray() : [];
             var app = ReadFile(root, manifest, version);
@@ -61,8 +62,14 @@ internal static class UpdateCheck
         var sha = element.TryGetProperty("sha256", out var h) ? h.GetString() ?? "" : "";
         if (sha.Length != 64) return null; // a download without a checksum is not offered
         var version = element.TryGetProperty("version", out var v) ? v.GetString() ?? fallbackVersion : fallbackVersion;
-        return new SiteFile(absolute.ToString(), size, sha, version);
+        var stamp = ReadText(element, "publishedAt");
+        var published = stamp?.Contains('T') == true && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal, out var date) ? date : (DateTimeOffset?)null;
+        return new SiteFile(absolute.ToString(), size, sha, version, published);
     }
+
+    private static string? ReadText(JsonElement element, string key) =>
+        element.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
     /// <summary>Whether the site's AC2ModL is newer than this one (version first, then the build count).</summary>
     public static bool IsNewer(UpdateInfo info) => IsNewer(info.Version, info.Build, AppInfo.Version, AppInfo.Build);

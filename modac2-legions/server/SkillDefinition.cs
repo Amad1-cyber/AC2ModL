@@ -33,6 +33,8 @@ internal sealed record SkillDefinition(uint Id, uint Curve, uint Species, uint L
     public bool IsProfessionAdept => Profession.Length > 0 && ScriptName.EndsWith(Profession + "Adept", StringComparison.Ordinal);
     public uint ValidTargets { get; init; }
     public float AreaRadius { get; init; }
+    /// <summary>Read from the Legions data (client 7160, AC2RE's layout); its effects are read with <see cref="SkillEffect.ReadLegions"/>.</summary>
+    public bool Legions { get; init; }
 
     /// <summary>
     /// A skill of the Legions data. Words, in AC2RE's order: 2 allowed species, 3 minimum character level, 4 the skills it bars,
@@ -54,16 +56,17 @@ internal sealed record SkillDefinition(uint Id, uint Curve, uint Species, uint L
             active ? (uint)Math.Clamp((int)root[26], 0, 1000) : 0,
             WState.HashAt(members, root[6]), WState.HashAt(members, root[4]))
         {
+            Legions = true,
             Description = resolve(WState.Find(members, root[19])?.Text),
             ActiveFlags = active ? root[70] : 0,
             ScriptName = scriptName,
             RequiredEffects = active ? SkillEffect.ListRecords(members, root[28]) : [],
             BarringEffects = active ? SkillEffect.ListRecords(members, root[31]) : [],
             ValidTargets = active ? root[44] : 0,
-            AreaRadius = active ? AreaOf(members, root[65]) : 0,
+            AreaRadius = active ? LegionsAreaOf(members, root[65]) : 0,
             TargetEffects = active ? SkillEffect.ListRecords(members, root[58]) : [],
             UserEffects = active ? SkillEffect.ListRecords(members, root[36]) : [],
-            AttackHooks = active ? HooksOf(members, root[65]) : []
+            AttackHooks = active ? LegionsHooksOf(members, root[65]) : []
         };
     }
 
@@ -138,6 +141,34 @@ internal sealed record SkillDefinition(uint Id, uint Curve, uint Species, uint L
             : new AttackHookInfo(0x40, 0, 0, 0, false)).ToArray();
     }
 
+    /// <summary>
+    /// The attack hooks of a Legions skill (client 7160). Its hooks are AC2RE's AttackHook, not the 2002 one: 31 words for the plain
+    /// hook, 33 for a LinearAttackHook or StaticAttackHook (their damage words follow) and 35 for a RandomAttackHook. Word 0 the
+    /// area radius, 6 the missile entity (Flame Bolt's 0x47000D04), 13 the motion's animation hook the hook fires on, 15 the
+    /// target's hit effect, 18 the attacker's, 19 the flags. Read with the 2002 words, every Legions spell lost its bolt and its
+    /// hit effect: the flags came from word 15, a hit effect, so Flame Bolt's damage hook read as non-damaging and no missile was
+    /// ever made (engine 1.0.9.234, your "magic is not showing full effects for example Flame Bolt").
+    /// </summary>
+    private static AttackHookInfo[] LegionsHooksOf(IReadOnlyList<WStateMember> members, uint listId)
+    {
+        var list = members.FirstOrDefault(m => m.Id == listId)?.Native;
+        if (list is null || list.Length < 1 || list[0] > 32 || list.Length != list[0] + 1) return [];
+        return list.Skip(1).Select(id => members.FirstOrDefault(m => m.Id == id)?.Fields is { Length: 31 or 33 or 35 } w
+            ? new AttackHookInfo(w[19], w[6], w[15], w[18], w.Length != 31 && (w[19] & 0x40) == 0, w[13] <= 16 ? w[13] : 0)
+            : new AttackHookInfo(0x40, 0, 0, 0, false)).ToArray();
+    }
+
+    /// <summary>A Legions skill's area: the largest radius (word 0) of its area hooks (flag 1 in word 19), as <see cref="LegionsHooksOf"/> reads them.</summary>
+    private static float LegionsAreaOf(IReadOnlyList<WStateMember> members, uint listId)
+    {
+        var list = members.FirstOrDefault(m => m.Id == listId)?.Native;
+        if (list is null || list.Length < 1 || list[0] > 32 || list.Length != list[0] + 1) return 0;
+        return list.Skip(1).Select(id => members.FirstOrDefault(m => m.Id == id)?.Fields)
+            .Where(w => w is { Length: 33 or 35 } && (w[19] & 1) != 0)
+            .Select(w => BitConverter.UInt32BitsToSingle(w![0]))
+            .Where(r => float.IsFinite(r) && r is > 0 and <= 50).DefaultIfEmpty(0).Max();
+    }
+
     private static float AreaOf(IReadOnlyList<WStateMember> members, uint listId)
     {
         var list = members.FirstOrDefault(m => m.Id == listId)?.Native;
@@ -151,7 +182,8 @@ internal sealed record SkillDefinition(uint Id, uint Curve, uint Species, uint L
 }
 
 /// <summary>One attack hook of a skill (<see cref="SkillDefinition.AttackHooks"/>).</summary>
-internal readonly record struct AttackHookInfo(uint Flags, uint Missile, uint TargetEffect, uint AttackerEffect, bool Damaging)
+/// <remarks>AnimHook is the caster's motion hook the attack fires on (Legions data only; 0 in the 2002 data, which has none).</remarks>
+internal readonly record struct AttackHookInfo(uint Flags, uint Missile, uint TargetEffect, uint AttackerEffect, bool Damaging, uint AnimHook = 0)
 {
     /// <summary>A hook that throws a missile (a bolt, an arrow) the game creates and flies to the target itself.</summary>
     public bool Projectile => (Flags & 4) != 0 && Missile != 0;
@@ -165,10 +197,16 @@ internal sealed record SkillAdvancement(uint Curve, ulong[] Experience)
 {
     public uint MaxRank => (uint)Experience.Length - 1;
 
+    /// <summary>The words a native table may take: 1025 ranks of 64 bits and the count (ReadLegions' largest).</summary>
+    private const int TableWords = 1 + 2 * 1025;
+
     /// <summary>Reads a table record; null unless it is a complete, never-decreasing table starting at rank 1 = 0 experience.</summary>
     public static SkillAdvancement? Read(uint id, byte[] bytes)
     {
-        var members = WState.Read(bytes);
+        // A Legions table of n ranks is 1 + 2n words: the default 256 cut every table past 127 ranks short, and it was refused. Heart
+        // of Ice, the Frost and Fire lines and 1,000 others (tables of 151 and 1,001 ranks) could be trained but never raised
+        // ("This skill's advancement table is missing", 10 December 2026).
+        var members = WState.Read(bytes, TableWords);
         var hash = members?.FirstOrDefault(m => m.Hash is { Count: > 1 })?.Hash;
         if (hash is null) return members is null ? null : ReadLegions(id, members);
         var max = hash.Keys.Max();
@@ -195,6 +233,15 @@ internal sealed record SkillAdvancement(uint Curve, ulong[] Experience)
         {
             table[rank] = raw[1 + 2 * rank] | (ulong)raw[2 + 2 * rank] << 32;
             if (rank > 0 && table[rank] < table[rank - 1]) return null;
+        }
+        // Some tables start at rank 0 (index 0 is 0, the untrained skill) and charge for rank 1: the 1,001-rank Health, Vigor and Focus
+        // Increase, Bonus Damage Pool and Heroic Mastery tables, and the 11-rank one of the 242 Hero skills (Armor Force, Fickle Fate,
+        // Health Burst...). This world trains every skill at rank 1, so such a table is read from there: each rank costs what it costs
+        // past rank 1, and an untrained skill refunds only what was spent on it. Refused until engine 1.0.9.234: none could be raised.
+        if (table[0] == 0 && table[1] != 0)
+        {
+            var first = table[1];
+            for (var rank = 1; rank < table.Length; rank++) table[rank] -= first;
         }
         return table[1] == 0 ? new SkillAdvancement(id, table) : null;
     }

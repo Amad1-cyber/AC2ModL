@@ -29,6 +29,7 @@ internal sealed partial class GameServer
             .Where(other => WorldPopulation.SightDistance(at, Position(other.Playing!)) <= (Shown(other.Playing!.Id) ? KeepRadius : SightRadius))
             .ToArray();
         var desired = actors.Keys.ToHashSet();
+        if (client.RecipeBook is { } book) desired.Add(book.Id);
         foreach (var peer in peers)
         {
             desired.Add(peer.Playing!.Id);
@@ -261,9 +262,11 @@ internal sealed partial class GameServer
     /// <summary>Gives experience, with what worn items add (<see cref="WornExperienceBonus"/>); returns what was given, so that what
     /// the chat says is what the game counts and floats (0.4.67, your "the damage is doing more than indicated in the chat box, of
     /// floating damage numbers and floating experience gain": a kill told its experience without the Hollow Crown's 5%).</summary>
-    private uint AwardExperience(Connection client, SavedCharacter character, uint amount, bool save = true)
+    private uint AwardExperience(Connection client, SavedCharacter character, uint amount, bool save = true, bool rated = true)
     {
         if (amount == 0) return 0;
+        // The world's experience rate (rules.json, ServerRules.cs); the development aids give exactly what was asked (rated: false).
+        if (rated) amount = ServerRules.Current.ScaleExperience(amount);
         amount = GrantExperience(client, character, amount);
         // Keep the player, patron and pass-up total in the same save.
         PassUpExperience(character, amount);
@@ -622,6 +625,26 @@ internal sealed partial class GameServer
         Broadcast(actor, message);
     }
 
+    /// <summary>MODAC2_DIAG_FLANK=1: every melee creature's choice of where it fights from, in the log.</summary>
+    private static readonly bool DiagFlank = Environment.GetEnvironmentVariable("MODAC2_DIAG_FLANK") == "1";
+
+    /// <summary>Turns a creature where it stands to face a place (a player it fights, after it stepped aside).</summary>
+    private void FaceCreature(WorldActor actor, Placement toward)
+    {
+        var dx = toward.X - actor.At.X; var dy = toward.Y - actor.At.Y;
+        if (OutdoorGrid.IsOutdoor(toward.Cell) && OutdoorGrid.IsOutdoor(actor.At.Cell))
+        {
+            dx += ((int)(toward.Cell >> 24) - (int)(actor.At.Cell >> 24)) * OutdoorGrid.Block;
+            dy += ((int)((toward.Cell >> 16) & 255) - (int)((actor.At.Cell >> 16) & 255)) * OutdoorGrid.Block;
+        }
+        if (dx * dx + dy * dy < 0.01f) return;
+        var heading = CreaturePath.HeadingOf(dx, dy);
+        var half = heading * MathF.PI / 255;
+        actor.Orientation = [MathF.Cos(half), 0, 0, -MathF.Sin(half)];
+        actor.At = actor.At with { Heading = heading };
+        BroadcastCreaturePosition(actor, heading);
+    }
+
     /// <summary>
     /// Moves a creature one step towards a place. Outdoors it may cross into other 20 m cells and other landblocks (the real
     /// game reports a player in the cell that contains it, so a chase or the walk home routinely crosses cell lines). Indoors
@@ -730,6 +753,7 @@ internal sealed partial class GameServer
                 continue;
             }
             if (client.LootDestroyAt.Count > 0) TickTakenLoot(client, elapsed); // taken corpse items, a few seconds on (LootGameplay)
+            if (client.UsedItemDestroyAt.Count > 0) TickUsedItems(client, elapsed); // used-up pack items, a moment on (PackRefresh.cs)
             // Inventory initialization and level rewards also replace the repository; restore live UI/recharge metadata.
             TickMusic(client);
             if (client.Playing!.SkillDisplayNeedsRefresh) SendSkills(client);
@@ -865,15 +889,26 @@ internal sealed partial class GameServer
             // A caster (CreatureRoles) keeps its distance and attacks from up to its range; others come to arm's length.
             var role = CreatureRoles.Of(actor);
             var reach = role?.Range ?? CreatureRoles.MeleeReach;
+            // A melee creature comes to the distance that suits its size (CreatureAggression.StandOff, build 236), so the game's
+            // camera shows it in front of the player rather than hidden behind the player's body; a caster stops at its range.
+            var standOff = role is null ? CreatureAggression.StandOff(_world.Population.Surfaces.BodyRadius(actor.Visual) * actor.Scale) : reach - 0.5f;
             if (distance > reach)
             {
                 // Out of reach: it closes in at its stride (CreatureAggression.ChaseStep), round what stands in its way; with
                 // nowhere to step (cornered, or a room of its dungeon it cannot see) it gives up.
-                if (!MoveCreature(actor, at, Math.Min(CreatureAggression.ChaseStep, distance - (reach - 0.5f)), chasing: true))
+                if (!MoveCreature(actor, at, Math.Min(CreatureAggression.ChaseStep, distance - standOff), chasing: true))
                 { GiveUp(actor, elapsed); continue; }
                 actor.NextAttack = elapsed + 0.5f;
                 continue;
             }
+            // Within reach but not where it fights from (its distance, and to one side of the way the player faces, where the camera
+            // shows it: CreatureAggression.FightingSpot): a step there, turned to face its prey, and the blow goes on regardless.
+            var fightSpot = role is null ? CreatureAggression.FightingSpot(at, actor.At, standOff) : null;
+            var stepped = fightSpot is { } spot && WorldPopulation.Distance(actor.At, spot) is var off and > 0.3f && float.IsFinite(off) &&
+                MoveCreature(actor, spot, Math.Min(CreatureAggression.ChaseStep, off), chasing: true);
+            if (stepped) FaceCreature(actor, at);
+            if (DiagFlank) Log.Info($"Flank: {actor.Name} {distance:0.0} m from {character.Name} (facing {at.Heading}, stand-off {standOff:0.0}): " +
+                $"{(role is not null ? "a caster" : fightSpot is null ? "stands well" : stepped ? $"stepped towards {WorldPopulation.Distance(at, actor.At):0.0} m" : "could not step")}.");
             // A blow every 2 seconds, slower under Leaden Weapon (Weapon_Speed, build 172).
             actor.NextAttack = elapsed + 2 * (float)SkillEffect.Factor(actor.Effects, SkillEffect.WeaponSpeed);
             var lands = CombatRules.CreatureHits(actor, character);

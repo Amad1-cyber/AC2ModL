@@ -162,11 +162,25 @@ internal static class PlayerProgression
     ];
 
     /// <summary>
-    /// The highest level a character can reach: 50, the 2002 content's highest level (your "level cap the game at level 50", 4 December
+    /// The engine's own highest level: 50, the 2002 content's highest level (your "level cap the game at level 50", 4 December
     /// 2026, 0.9.0 build 203; it had been the table's last, 150, since your "change level cap back to 150" that morning). Experience
     /// past it is kept; the table's levels 51 to 150 stay for the expansion's data.
     /// </summary>
-    public const uint MaximumLevel = 50;
+    public const uint DefaultMaximumLevel = 50;
+
+    /// <summary>How many levels the table has (150): the most a world's rules can allow.</summary>
+    public static uint LevelCount => (uint)Levels.Length;
+
+    private static uint _maximumLevel = DefaultMaximumLevel;
+    /// <summary>
+    /// The highest level a character can reach on this world: <see cref="DefaultMaximumLevel"/> unless the world's rules.json sets
+    /// another (ServerRules.cs, 2026-12-10: a host's own server with its own max level), always within the table.
+    /// </summary>
+    public static uint MaximumLevel
+    {
+        get => _maximumLevel;
+        set => _maximumLevel = Math.Clamp(value, 1u, LevelCount);
+    }
 
     /// <summary>The level this much experience reaches, never past <see cref="MaximumLevel"/>.</summary>
     public static PlayerLevel ForExperience(ulong experience)

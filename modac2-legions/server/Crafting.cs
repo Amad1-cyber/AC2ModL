@@ -7,9 +7,22 @@ internal sealed record CraftIngredient(uint Trait, uint Amount, uint[] Items, st
 {
     internal uint Ordinal { get; init; }
     internal uint EquipmentClass { get; init; }
+    /// <summary>More item classes the ingredient takes besides <see cref="EquipmentClass"/> (a Legions recipe may name several: armour, weapon, shield).</summary>
+    internal uint[] OtherClasses { get; init; } = [];
+    /// <summary>A Legions ingredient its outcome does not destroy (a tool the craft needs and leaves in the backpack).</summary>
+    internal bool Kept { get; init; }
+    /// <summary>
+    /// A Legions ingredient whose amount follows the level chosen with the Craft tab's spinner (Ingredient IsDynamicStackSize: its
+    /// m_stackMappingTable), by level from <see cref="AmountFrom"/>; empty for a fixed amount (<see cref="Amount"/>).
+    /// </summary>
+    internal ulong[] AmountByLevel { get; init; } = [];
+    internal uint AmountFrom { get; init; } = 1;
+    internal uint AmountAt(uint level) => AmountByLevel.Length == 0 ? Amount
+        : (uint)Math.Min(CraftCatalog.MaximumStack, AmountByLevel[Math.Clamp((int)level - (int)AmountFrom, 0, AmountByLevel.Length - 1)]);
     internal bool Accepts(SavedItem item) => item.Equipped == 0 && item.Quest == 0 && item.Quantity > 0 &&
         !GameServer.IsManual(item) && (Trait != 0 ? item.CraftTrait == Trait && item.CraftTraitAmount > 0 :
-            Items.Contains(item.Entity) || EquipmentClass != 0 && GameServer.FitsCraftClass(item, EquipmentClass));
+            Items.Contains(item.Entity) || EquipmentClass != 0 && GameServer.FitsCraftClass(item, EquipmentClass) ||
+            OtherClasses.Any(c => GameServer.FitsCraftClass(item, c)));
 
     internal uint Rating(SavedItem item) => Trait == 0 ? 1 : item.MaterialRating;
 }
@@ -18,6 +31,14 @@ internal sealed record CraftRecipe(uint Id, string Class, string Name, string De
     CraftIngredient[] Ingredients, CraftProduct[] Products, uint[] Unlocks, int Quality)
 {
     internal string Subject { get; init; } = "";
+    internal uint CraftSkillId { get; init; }
+    internal string? UnavailableReason { get; init; }
+    internal string? CraftVocation { get; init; }
+    /// <summary>A Legions recipe's own craft experience (its IsFixedCraftXP amount), or 0: then its own table or its skill's default table gives it.</summary>
+    internal uint CraftExperience { get; init; }
+    /// <summary>A Legions recipe's own craft experience by level (IsDynamicCraftXP: m_craftXPMappingTable), from <see cref="CraftExperienceFrom"/>.</summary>
+    internal ulong[] CraftExperienceTable { get; init; } = [];
+    internal uint CraftExperienceFrom { get; init; } = 1;
     internal CraftOperation Operation { get; init; } = CraftOperation.Create;
     internal uint UseLimit { get; init; } = uint.MaxValue;
     /// <summary>
@@ -29,6 +50,40 @@ internal sealed record CraftRecipe(uint Id, string Class, string Name, string De
     /// <summary>The 2002 recipe's superior outcome's crafted bonuses (<c>Eff_Crafted*Mod</c>: "Fortification", "Bloodthirst"), percent and seconds.</summary>
     internal CraftItemEffect[] SuperiorEffects { get; init; } = [];
     internal uint[] SlotOrdinals => Ingredients.Select((ingredient, index) => ingredient.Ordinal == 0 ? (uint)index + 1 : ingredient.Ordinal).ToArray();
+    /// <summary>
+    /// A Legions recipe whose success makes one of several things (the Practice recipes: a weighted table of practice weapons or
+    /// armour): each choice with its weight. <see cref="Products"/> is the first; a craft draws one (<see cref="Drawn"/>).
+    /// </summary>
+    internal (CraftProduct[] Products, float Weight)[] ProductChoices { get; init; } = [];
+
+    /// <summary>The recipe with its product drawn from <see cref="ProductChoices"/> by weight (itself when it has one product).</summary>
+    internal CraftRecipe Drawn(Random random)
+    {
+        if (ProductChoices.Length < 2) return this;
+        var roll = random.NextDouble() * ProductChoices.Sum(c => Math.Max(0, c.Weight));
+        foreach (var (products, weight) in ProductChoices)
+        {
+            roll -= Math.Max(0, weight);
+            if (roll <= 0) return this with { Products = products };
+        }
+        return this with { Products = ProductChoices[^1].Products };
+    }
+
+    /// <summary>A Legions recipe's spinner: the range of levels the Craft tab lets the crafter choose (0 to 0 when it has none).</summary>
+    internal uint SpinnerMin { get; init; }
+    internal uint SpinnerMax { get; init; }
+
+    /// <summary>
+    /// The recipe as made at the level the crafter chose with the spinner (its least when none was sent): each dynamic ingredient's
+    /// amount at that level, and the ingredients that level does not need left out.
+    /// </summary>
+    internal CraftRecipe AtLevel(uint? spinner)
+    {
+        if (Ingredients.All(i => i.AmountByLevel.Length == 0)) return this;
+        var level = SpinnerMax == 0 ? spinner ?? 1 : Math.Clamp(spinner ?? SpinnerMin, SpinnerMin, SpinnerMax);
+        return this with { Ingredients = Ingredients.Select(i => i.AmountByLevel.Length == 0 ? i : i with { Amount = i.AmountAt(level) })
+            .Where(i => i.Amount > 0).ToArray() };
+    }
 }
 
 /// <summary>
@@ -40,11 +95,29 @@ internal sealed class CraftCatalog
 {
     public Dictionary<uint, CraftRecipe> Recipes { get; } = new();
     public Dictionary<uint, SavedItem> Materials { get; } = new();
+    internal Dictionary<uint, NativeCraftSkill> NativeSkills { get; } = new();
     public HashSet<uint> InitiallyLocked { get; } = new();
+    internal bool AllRecipesKnown { get; private set; }
     public int Recovered { get; private set; }
     public const uint MasteryCount = 5, MaximumStack = 10000, MaximumPurchase = 500;
 
     public bool Unlocked(SavedCharacter who, CraftRecipe recipe) => !InitiallyLocked.Contains(recipe.Id) || who.KnownRecipes.Contains(recipe.Id);
+    internal bool IsStarterRecipe(CraftRecipe recipe) => recipe.Level == 1 && recipe.Operation.Kind == CraftKind.Create &&
+        recipe.Class.StartsWith("Rcp_Starter", StringComparison.Ordinal) && !InitiallyLocked.Contains(recipe.Id);
+
+    internal static bool HasLevelAndCharges(SavedCharacter who, CraftRecipe recipe) =>
+        RecipeRequirement(who, recipe) is null;
+
+    internal static string? RecipeRequirement(SavedCharacter who, CraftRecipe recipe)
+    {
+        if (recipe.UnavailableReason is { } unavailable) return unavailable;
+        var level = PlayerProgression.Reachable(recipe.Level);
+        if (who.Level < level) return $"requires character level {level}";
+        if (who.Level > recipe.Operation.MaximumLevel) return $"requires character level {recipe.Operation.MaximumLevel} or below";
+        if (who.CraftProgress.GetValueOrDefault(recipe.Id) >= recipe.UseLimit) return "no charges left";
+        return null;
+    }
+
     public uint UnitPrice(SavedItem material) => (material.CraftTrait & 0xFFFF) != 0 || (material.CraftTrait & 0xF0000000) != 0x10000000 ? 5u : 1u;
     public IEnumerable<CraftRecipe> Find(string text) => Recipes.Values.Where(r =>
         r.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || r.Class.Contains(text, StringComparison.OrdinalIgnoreCase));
@@ -66,6 +139,7 @@ internal sealed class CraftCatalog
         // library, and its sixteen materials do not carry their craft trait in their own qualities (stats 800 and 801). The recipes
         // are found by their shape (LegionsRecipes) and the materials through the game's own table of craft traits (ReadTraits).
         var legions = !names.Keys.Any(k => k.StartsWith("Rcp_", StringComparison.Ordinal));
+        result.AllRecipesKnown = legions;
         if (result.Materials.Count == 0)
             foreach (var (entity, _) in ReadTraits(portal).OrderBy(p => p.Value))
                 if (item(entity) is { CraftTrait: > 0, CraftTraitAmount: > 0 } material) result.Materials.TryAdd(material.CraftTrait, material);
@@ -201,7 +275,8 @@ internal sealed class CraftCatalog
                 { Subject = subjects.GetValueOrDefault(root[17], ""), Operation = operation, UseLimit = root[11],
                   MutationFamilies = families.ToArray(), MutationQuality = quality, SuperiorEffects = superior.ToArray() });
         }
-        result.InitiallyLocked.UnionWith(result.Recipes.Values.SelectMany(r => r.Unlocks).Where(result.Recipes.ContainsKey));
+        if (!legions)
+            result.InitiallyLocked.UnionWith(result.Recipes.Values.SelectMany(r => r.Unlocks).Where(result.Recipes.ContainsKey));
         // MODAC2_DIAG_RECIPES=1: every supported recipe with its ingredients (which call for named items, such as trophies).
         if (Environment.GetEnvironmentVariable("MODAC2_DIAG_RECIPES") == "1")
             foreach (var r in result.Recipes.Values.OrderBy(r => r.Id))
@@ -216,6 +291,7 @@ internal sealed class CraftCatalog
         Log.Info($"Crafting: {result.Recovered} installed recipe graphs recovered; {result.Recipes.Count} recipes supported in {result.Recipes.Values.Select(r => r.Subject).Distinct().Count()} subjects; " +
             $"{result.Materials.Count} native materials; {result.InitiallyLocked.Count} recipes unlock through mastery. Kingsland's rules: " +
             $"{(GameServer.SteadyCrafting ? "no failure or mutation rolls (MODAC2_STEADY_CRAFT, for the replays)" : "failure rolls")}, mastery after {MasteryCount} successes.");
+        if (legions) NativeCraft.Load(result, portal, resolve, item);
         return result;
     }
 
@@ -243,6 +319,11 @@ internal sealed class CraftCatalog
             }
             if (remaining > 0) { missing = $"{remaining} more {requirement.Description}"; return null; }
         }
+        // A tool the outcome leaves (CraftIngredient.Kept) must be there, but is not used up: its share leaves the plan.
+        foreach (var (requirement, index) in recipe.Ingredients.Select((r, i) => (r, i)).Where(p => p.r.Kept))
+            foreach (var item in who.Items.Where(i => used.ContainsKey(i.Id) && requirement.Accepts(i) &&
+                         (slots?.GetValueOrDefault(ordinals[index]) is not { } chosen || chosen == i.Id)).ToList())
+                used.Remove(item.Id);
         missing = "";
         return used;
     }

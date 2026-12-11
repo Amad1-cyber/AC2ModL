@@ -178,7 +178,7 @@ internal sealed partial class GameServer
             return true;
         }
         // Test aid (--dev): @pledge KINGDOM pledges to that kingdom wherever you stand.
-        if (_devCommands && words.Length == 2 && words[0].Equals("@pledge", StringComparison.OrdinalIgnoreCase) &&
+        if (DevFor(client) && words.Length == 2 && words[0].Equals("@pledge", StringComparison.OrdinalIgnoreCase) &&
             Kingdoms.FirstOrDefault(k => k.Equals(words[1], StringComparison.OrdinalIgnoreCase)) is { } kingdom)
         {
             character.Kingdom = kingdom;

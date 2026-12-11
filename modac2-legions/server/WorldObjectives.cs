@@ -144,7 +144,7 @@ internal sealed partial class GameServer
             foreach (var plan in plans) SayLong(client, ObjectiveLine(plan));
             return true;
         }
-        if (_devCommands && command.StartsWith("@objective add ", StringComparison.OrdinalIgnoreCase) &&
+        if (DevFor(client) && command.StartsWith("@objective add ", StringComparison.OrdinalIgnoreCase) &&
             uint.TryParse(command["@objective add ".Length..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var count) && count is > 0 and <= 10000)
         {
             var plan = ArrivedObjectives().FirstOrDefault(o => Objectives.Of(o.Title).CompletedAt is null);

@@ -80,6 +80,7 @@ public static class BeginnersManualText
         ]),
         ("Crafting",
         [
+            ("Starter recipes", "open the Starter tab at any forge, or type @recipes starter to list level-1 gear"),
             ("@recipes WORD", "recipes by name or craft: sword, shield, Copper, Steel, Gold, Toolmaking, Alchemy"),
             ("@recipe ID", "its ingredients, level and your practice (5 makes master it and open the next)"),
             ("@craft ID", "make it, at a forge or beside a vendor; a failure spends half the materials"),

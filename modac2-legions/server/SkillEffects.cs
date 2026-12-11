@@ -51,8 +51,21 @@ internal sealed record SkillEffect(uint Record, EffectKind Kind, uint Vital, boo
     private const uint HarmfulFlag = 0x02000000;
     private sealed record StatScale(uint Stat, float LowLevel, float LowValue, float HighLevel, float HighValue);
 
-    /// <summary>The magnitude at a level (a skill's rank), on the line between the two points, clamped to them.</summary>
-    public float At(float level) => ValueAt(level, LowLevel, LowValue, HighLevel, HighValue);
+    /// <summary>
+    /// A Legions effect's whole magnitude table, (level, value) by level, when it has more than two points (Decrepitude: -40 at
+    /// rank 1, -400 at 50, -800 at 150); empty when the two points above are the whole table.
+    /// </summary>
+    public (float Level, float Value)[] Points { get; init; } = [];
+
+    /// <summary>The magnitude at a level (a skill's rank), on the line between the points, clamped to the first and the last.</summary>
+    public float At(float level)
+    {
+        if (Points.Length <= 2) return ValueAt(level, LowLevel, LowValue, HighLevel, HighValue);
+        if (level <= Points[0].Level) return Points[0].Value;
+        for (var i = 1; i < Points.Length; i++)
+            if (level <= Points[i].Level) return ValueAt(level, Points[i - 1].Level, Points[i - 1].Value, Points[i].Level, Points[i].Value);
+        return Points[^1].Value;
+    }
 
     private static float ValueAt(float level, float lowLevel, float lowValue, float highLevel, float highValue)
     {
@@ -182,6 +195,132 @@ internal sealed record SkillEffect(uint Record, EffectKind Kind, uint Vital, boo
         return new SkillEffect(record, w[32] == StunClass ? EffectKind.Stun : EffectKind.Modifier, 0,
             (w[10] & HarmfulFlag) != 0, F(w[30]), 0, 0, 0, 0, 0, w[32])
             { Stats = stats[1..], Multiplicative = true, Scales = scales.ToArray(), Type = w[0] };
+    }
+
+    /// <summary>
+    /// An effect of the Legions data (client 7160, engine 1.0.9.235). Its first member is AC2RE's Effect: 35 words (word 0 the
+    /// duration table, 3 the class's own flags, 5 the effect's type, 7 and 8 the internal flags, high word first (0x02000000
+    /// harmful), 30 the stats it changes, 34 the equivalence class: 0x37 stun, 0x30 fire, as in the 2002 data), then its class's
+    /// words. A table is a list of AC2RE FloatScaleDuples (value, level). Read here, by size:
+    /// <list type="bullet">
+    /// <item>41 words, InstantVitalEffect: flags 1 health, 2 vigor, 0x10 random between the points, 0x40 a share of the vital;
+    ///       word 36 the change (Ease Suffering heals 25 at rank 1 to 250 at rank 50, Restoration 400 to 1000);</item>
+    /// <item>42 words, VitalOverTimeEffect: flags 1 health, 2 vigor, 8 random, 0x40 a share, 0x80 the maximum; word 38 the change
+    /// each second (Flame Bolt's burn -1 at rank 1 to -4 at rank 50 for 30 seconds, Channel +10 to +50 for 120);</item>
+    /// <item>39 words with stats, ParameterizedNumericEffect: word 3's low bits 1 constant, 2 variable, 4 added, 8 multiplied;
+    ///       word 36 the magnitude (Imbalance, Decrepitude, Singularity);</item>
+    /// <item>36 words with stats and a list of children in word 35, one 39-word numeric child per stat (Heart of Ice's slow:
+    ///       Velocity and Acceleration x0.9 at rank 1 to x0.6 at rank 50);</item>
+    /// <item>35 or 36 words of class 0x37, a stun (Paralyze, Stunning Blow) for the duration.</item>
+    /// </list>
+    /// Before build 235 the Legions world read its effects with the 2002 words: 3 of its 1,100 effects were read, so a heal said
+    /// it had no effect (your "healing spell does not work") and no spell burned, slowed or stunned.
+    /// </summary>
+    public static SkillEffect? ReadLegions(uint record, IReadOnlyList<WStateMember> members)
+    {
+        if (members.Count == 0) return null;
+        var w = members[0].Fields;
+        if (w.Length < 35) return null;
+        var harmful = (w[7] & HarmfulFlag) != 0;
+        var duration = LegionsTable(members, w[0]) is { Length: > 0 } lasting ? lasting[0].Value : 0;
+        var flags = w[3];
+        var eqClass = w[34];
+        switch (w.Length)
+        {
+            case 41: // InstantVitalEffect
+            {
+                if ((flags & 0x40) != 0) return null; // a share of the vital (Decapitate's 5% to 15%), not an amount
+                var vital = (flags & 1) != 0 ? 1u : (flags & 2) != 0 ? 2u : 0;
+                var change = LegionsTable(members, w[36]);
+                if (vital == 0 || change.Length == 0) return null;
+                if ((flags & 0x10) != 0) change = [(0, change.Average(p => p.Value))]; // a roll between the points: its middle
+                return LegionsVital(record, EffectKind.InstantVital, vital, harmful, 0, 0, change, eqClass, w[5]);
+            }
+            case 42: // VitalOverTimeEffect: a change each second, applied every LegionsTick seconds
+            {
+                if ((flags & 0xC0) != 0 || duration is not (> 0 and <= 3600)) return null;
+                var vital = (flags & 1) != 0 ? 1u : (flags & 2) != 0 ? 2u : 0;
+                var change = LegionsTable(members, w[38]);
+                if (vital == 0 || change.Length == 0) return null;
+                if ((flags & 8) != 0) change = [(0, change.Average(p => p.Value))];
+                var tick = Math.Min(LegionsTick, duration);
+                return LegionsVital(record, EffectKind.VitalOverTime, vital, harmful, duration, tick,
+                    change.Select(p => (p.Level, p.Value * tick)).ToArray(), eqClass, w[5]);
+            }
+            case 39 when LegionsList(members, w[30]) is { Length: > 0 } stats && LegionsTable(members, w[36]) is { Length: > 0 } magnitude:
+            {
+                // ParameterizedNumericEffect on stats this server works (the others are left out, as in the 2002 data).
+                var mode = flags & 0x1F;
+                if (!stats.Any(ImplementedStat) || mode is not (5 or 6 or 9 or 10) || duration is not (> 0 and <= 3600)) return null;
+                if (magnitude.Any(p => Math.Abs(p.Value) > 10_000)) return null;
+                return new SkillEffect(record, EffectKind.Modifier, 0, harmful, duration, 0, magnitude[0].Level, magnitude[0].Value,
+                    magnitude[^1].Level, magnitude[^1].Value, eqClass)
+                    { Stats = stats, Multiplicative = (mode & 8) != 0, Type = w[5], Points = magnitude.Length > 2 ? magnitude : [] };
+            }
+            case 36 when LegionsList(members, w[30]) is { Length: > 0 } stats && LegionsList(members, w[35]) is { } entries && entries.Length == stats.Length:
+            {
+                // A parent with one numeric child per stat (Heart of Ice's slow); every child adds, or every child multiplies.
+                if (!stats.All(s => ImplementedStat(s) || s is Velocity or Acceleration) || duration is not (> 0 and <= 3600)) return null;
+                var scales = new List<StatScale>();
+                bool? multiplicative = null;
+                for (var i = 0; i < stats.Length; i++)
+                {
+                    var child = members.FirstOrDefault(m => m.Id == entries[i])?.Fields;
+                    if (child is not { Length: 39 } || (child[3] & 0x1F) is not (5 or 6 or 9 or 10) ||
+                        !LegionsList(members, child[30]).SequenceEqual([stats[i]])) return null;
+                    var table = LegionsTable(members, child[36]);
+                    if (table.Length == 0 || table.Any(p => Math.Abs(p.Value) > 10_000)) return null;
+                    var times = (child[3] & 8) != 0;
+                    if (multiplicative is { } kind && kind != times) return null;
+                    multiplicative = times;
+                    if (stats[i] is Velocity or Acceleration && table.Any(p => p.Value is < 0 or > 4)) return null;
+                    scales.Add(new StatScale(stats[i], table[0].Level, table[0].Value, table[^1].Level, table[^1].Value));
+                }
+                return new SkillEffect(record, eqClass == StunClass ? EffectKind.Stun : EffectKind.Modifier, 0, harmful, duration, 0, 0, 0, 0, 0, eqClass)
+                    { Stats = stats, Multiplicative = multiplicative == true, Scales = scales.ToArray(), Type = w[5] };
+            }
+            case 35 or 36 when eqClass == StunClass && duration is > 0 and <= 60:
+                return new SkillEffect(record, EffectKind.Stun, 0, true, duration, 0, 0, 0, 0, 0, StunClass) { Type = w[5] };
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// An effect a skill needs before it can be used (a combination's opening, Chain Combo Linker) that is none of the kinds
+    /// above: a marker of its own class that the preceding skill leaves for its duration (10 seconds when the data names none).
+    /// </summary>
+    public static SkillEffect? LegionsMarker(uint record, IReadOnlyList<WStateMember> members)
+    {
+        if (members.Count == 0 || members[0].Fields is not { Length: >= 35 } w) return null;
+        var duration = LegionsTable(members, w[0]) is { Length: > 0 } lasting && lasting[0].Value is > 0 and <= 3600 ? lasting[0].Value : 10f;
+        return new SkillEffect(record, EffectKind.Opening, 0, (w[7] & HarmfulFlag) != 0, duration, 0, 0, 0, 0, 0, w[34] != 0 ? w[34] : record) { Type = w[5] };
+    }
+
+    /// <summary>The seconds between a Legions effect-over-time's ticks (its data gives the change each second).</summary>
+    public const float LegionsTick = 3;
+
+    private static SkillEffect LegionsVital(uint record, EffectKind kind, uint vital, bool harmful, float duration, float tick,
+        (float Level, float Value)[] change, uint eqClass, uint type) =>
+        new(record, kind, vital, harmful, duration, tick, change[0].Level, change[0].Value, change[^1].Level, change[^1].Value, eqClass)
+        { Points = change.Length > 2 ? change : [], Type = type };
+
+    /// <summary>A list member's entries (<c>[count][words]</c>); empty for a null or missing one.</summary>
+    private static uint[] LegionsList(IReadOnlyList<WStateMember> members, uint id) =>
+        id != 0xFFFFFFFF && members.FirstOrDefault(m => m.Id == id)?.Native is { Length: > 1 } list && list[0] + 1 == list.Length && list[0] <= 64
+            ? list[1..] : [];
+
+    /// <summary>A table of FloatScaleDuples (value, level) as (level, value) points by level; empty when it holds none.</summary>
+    private static (float Level, float Value)[] LegionsTable(IReadOnlyList<WStateMember> members, uint id)
+    {
+        var points = new List<(float Level, float Value)>();
+        foreach (var entry in LegionsList(members, id))
+        {
+            if (members.FirstOrDefault(m => m.Id == entry)?.Fields is not { Length: 2 } duple) return [];
+            var (value, level) = (BitConverter.UInt32BitsToSingle(duple[0]), BitConverter.UInt32BitsToSingle(duple[1]));
+            if (!float.IsFinite(value) || !float.IsFinite(level) || level is < 0 or > 10_000) return [];
+            points.Add((level, value));
+        }
+        return points.OrderBy(p => p.Level).ToArray();
     }
 
     public static double Modify(IEnumerable<ActiveEffect> effects, uint stat, double value)

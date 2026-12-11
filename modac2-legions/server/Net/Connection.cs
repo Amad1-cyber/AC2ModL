@@ -102,8 +102,9 @@ internal sealed class Connection
     public bool SceneReady { get; set; }
     public bool SceneCompletionPending { get; set; }
     public bool ReleaseAfterMove { get; set; }
-    public int NextCraftRecipe { get; set; } = -1;
     public float CraftRecipesAt { get; set; }
+    /// <summary>The Craft tab's registry (CraftRefresh) was sent this session: one skill's change may then be sent on its own.</summary>
+    public bool CraftRegistrySent { get; set; }
     public HashSet<uint> SkillsShown { get; } = new();
     /// <summary>This character's friends were told it came online (its first arrival); they are told again when it leaves.</summary>
     public bool AnnouncedToFriends { get; set; }
@@ -164,6 +165,14 @@ internal sealed class Connection
     /// a request shows otherwise, 18 for the 2002 one. Every equip acknowledgement is written in the same layout.
     /// </summary>
     public int EquipWords { get; set; } = EquipmentRequest.LegionsWords;
+    /// <summary>The client version the game gave at login ("7160" for Legions).</summary>
+    public string ClientVersion { get; init; } = "";
+    /// <summary>
+    /// Whether this game is the Legions client (7160 and on, or a version that does not read as a number): its InvMoveDesc is AC2RE's
+    /// 51 words, so the moves the server makes up for it (a double-clicked corpse, shop or bench item) are written in that layout
+    /// (<see cref="Script2002.CorpsePickup"/>).
+    /// </summary>
+    public bool LegionsClient => !int.TryParse(ClientVersion, out var version) || version >= 7000;
     public bool Attacking { get; set; }
     /// <summary>The player was told their target is out of reach; the auto-attack waits for it (said once until it is back).</summary>
     public bool OutOfRangeSaid { get; set; }
@@ -235,6 +244,8 @@ internal sealed class Connection
     /// <summary>The forge whose crafting bench is open in the loot window (CraftBenchWindow.cs, 0.4.91), its places (a tab: -1 - its index; a recipe: its id),
     /// the tab and page shown.</summary>
     public ulong BenchForge { get; set; }
+    public WorldActor? RecipeBook { get; set; }
+    public float RecipeBookOpenAt { get; set; }
     public Dictionary<ulong, (int Code, SavedItem Shown)> BenchItems { get; } = new();
     public int BenchTab { get; set; }
     public int BenchPage { get; set; }
@@ -266,6 +277,8 @@ internal sealed class Connection
     public Dictionary<ulong, float> LootDestroyAt { get; } = new();
     /// <summary>The corpse each of those was taken from: they go before it does (GameServer.RemoveCorpseLoot).</summary>
     public Dictionary<ulong, ulong> LootTakenFrom { get; } = new();
+    /// <summary>Pack items used up, out of the game's pack list already, and when each one's object goes (GameServer.RemoveUsedItem).</summary>
+    public Dictionary<ulong, (float At, ushort Instance)> UsedItemDestroyAt { get; } = new();
     /// <summary>The kit waiting for a click, and the selection and confirmation used by @salvage.</summary>
     public ulong ArmedSalvagingKit { get; set; }
     public float ArmedSalvagingUntil { get; set; }
@@ -279,7 +292,7 @@ internal sealed class Connection
     /// <summary>
     /// The scene the game had is gone (world entry or exit): no object of it is shown any more, and no loot window is open on one.
     /// </summary>
-    public void ForgetScene() { Visible.Clear(); OpenLoot = 0; LootItems.Clear(); LootDestroyAt.Clear(); LootTakenFrom.Clear(); ClientSelection = 0; Examined = 0; }
+    public void ForgetScene() { Visible.Clear(); OpenLoot = 0; LootItems.Clear(); LootDestroyAt.Clear(); LootTakenFrom.Clear(); UsedItemDestroyAt.Clear(); ClientSelection = 0; Examined = 0; }
 
     /// <summary>Loot window calls not sent because the game no longer had their container (logged once per container).</summary>
     private readonly HashSet<ulong> _skippedLootCalls = new();

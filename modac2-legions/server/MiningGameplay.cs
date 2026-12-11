@@ -196,6 +196,7 @@ internal sealed partial class GameServer
             if (found.Count == 0)
             { client.Send(Script2002.Chat("Your backpack is full: the minerals fall back into the stone.", 8)); continue; }
             var lesson = TeachVocation(who, vocation, 10);
+            if (TeachGatheringSkill(client, who, MiningSkillOf(kind)) is { } craftLesson) lesson = lesson is null ? craftLesson : $"{lesson} {craftLesson}";
             state.Charges = (state.Charges <= 0 ? MineCharges : state.Charges) - 1;
             if (state.Charges <= 0) state.RegrowAt = Elapsed + MineRegrowSeconds;
             _mines[stone.Id] = state;
@@ -233,7 +234,7 @@ internal sealed partial class GameServer
         }
         stack.Quantity += amount;
         RefreshCraftItem(client, stack, existing);
-        client.Send(Script2002.Initialize(character));
+        RefreshPack(client, character);
         return stack.Name;
     }
 
@@ -241,7 +242,7 @@ internal sealed partial class GameServer
     private bool HandleMineCommand(Connection client, string text)
     {
         var command = text.Trim();
-        if (!_devCommands || client.Playing is not { } who || _world is null ||
+        if (!DevFor(client) || client.Playing is not { } who || _world is null ||
             !(command.Equals("@mine", StringComparison.OrdinalIgnoreCase) || command.StartsWith("@mine ", StringComparison.OrdinalIgnoreCase))) return false;
         var filter = command[5..].Trim();
         var here = Position(who);

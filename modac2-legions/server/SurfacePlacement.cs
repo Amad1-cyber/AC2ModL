@@ -568,6 +568,47 @@ internal sealed class SurfacePlacement
     private static Triangle Transform(Triangle t, Matrix4x4 frame) =>
         new(Vector3.Transform(t.A, frame), Vector3.Transform(t.B, frame), Vector3.Transform(t.C, frame));
 
+    private readonly Dictionary<uint, float> _bodyRadii = new();
+
+    /// <summary>
+    /// The radius of a creature's body on the ground, in metres (its model's physics radius, the setup's own <c>radius</c>, or its
+    /// widest collision cylinder, times the visual's scale), or 0 when the data does not say. Build 236: a creature fighting a
+    /// player stands at a distance that suits its size (<see cref="CreatureAggression.StandOff"/>).
+    /// </summary>
+    public float BodyRadius(uint visual)
+    {
+        if (_bodyRadii.TryGetValue(visual, out var known)) return known;
+        var radius = 0f;
+        try { radius = RadiusOf(visual, 0); }
+        // (After loading the data file is closed: a kind first seen then keeps the default size, see CreatureAggression.StandOff.)
+        catch (Exception ex) when (ex is IOException or ArgumentException or KeyNotFoundException or NullReferenceException or InvalidDataException or EndOfStreamException or ObjectDisposedException) { }
+        return _bodyRadii[visual] = float.IsFinite(radius) && radius > 0 ? radius : 0;
+    }
+
+    private float RadiusOf(uint id, int depth)
+    {
+        if (depth > 16 || id == 0 || !_portal.contains(new DataId(id))) return 0;
+        using var r = _portal.getFileReader(new DataId(id));
+        switch (id >> 24)
+        {
+            case 0x47:
+                var entity = new EntityDesc(r);
+                return entity.dataId.id != id ? RadiusOf(entity.dataId.id, depth + 1) : 0;
+            case 0x1F:
+                var visual = new VisualDesc(r);
+                var roots = visual.pgdDescTable?.Values.Where(p => p.setupDid.id != 0 && (uint)p.parentKey == 0).ToArray() ?? [];
+                var found = roots.Length > 0 ? roots.Max(p => RadiusOf(p.setupDid.id, depth + 1))
+                    : visual.parentDid.id != 0 ? RadiusOf(visual.parentDid.id, depth + 1) : 0;
+                return visual.packFlags.HasFlag(VisualDesc.PackFlag.SCALE) ? found * visual.scale.X : found;
+            case 4:
+                var setup = new CSetup(r);
+                var cylinder = setup.cylspheres.Count > 0 ? setup.cylspheres.Max(c => c.radius) : 0;
+                return setup.radius > 0 ? setup.radius : cylinder;
+            default:
+                return 0;
+        }
+    }
+
     private Triangle[] Model(uint id, int depth = 0)
     {
         if (_models.TryGetValue(id, out var known)) return known;

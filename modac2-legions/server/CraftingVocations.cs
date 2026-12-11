@@ -59,6 +59,7 @@ internal sealed partial class GameServer
     /// <summary>The vocation a recipe belongs to, by what it makes.</summary>
     internal static string VocationOf(CraftRecipe recipe, SavedItem? product)
     {
+        if (recipe.CraftVocation is { } vocation) return vocation;
         if (recipe.Class.StartsWith("Rcp_HumanVial", StringComparison.Ordinal)) return "Alchemy";
         // The tools (Rcp_ToolHatchet, Rcp_ToolGreaterPickaxe, ... restored on 1 December 2026): the 2002 forges' fourth craft.
         if (recipe.Class.StartsWith("Rcp_Tool", StringComparison.Ordinal)) return "Toolmaking";
@@ -116,19 +117,48 @@ internal sealed partial class GameServer
             .MinBy(f => WorldPopulation.Distance(here, f!.At));
     }
 
+    /// <summary>
+    /// The ground the forge's model covers round where it stands, in metres east (x) and north (y), with a metre and a half to spare:
+    /// the Test Forge (setup 0x040002F2) is 9 m by 15 m and its first placement frame shifts it 0.65 m east and 2.6 m north, so both
+    /// ways of drawing it are covered. The game gives its base no collision: whoever stands on it is drawn sunk into it.
+    /// </summary>
+    private const float ForgeWest = 6f, ForgeEast = 6.6f, ForgeSouth = 8.8f, ForgeNorth = 11.4f;
+
+    /// <summary>Where a forge may stand from its vendor, nearest first: beyond the base's edge on each side, and within
+    /// <see cref="ForgeReach"/> where the base allows (so a crafter at the vendor can use it).</summary>
+    private static readonly (float DX, float DY)[] ForgeOffsets = [(6.5f, 0), (-7f, 0), (6.5f, 3), (6.5f, -3), (-7f, 3), (-7f, -3), (0, 9), (0, -11.5f)];
+
+    /// <summary>Whether a forge standing at <paramref name="forge"/> would cover <paramref name="place"/> (outdoors, the forge unturned).</summary>
+    private static bool UnderForge(Placement forge, Placement place)
+    {
+        if (!OutdoorGrid.IsOutdoor(forge.Cell) || !OutdoorGrid.IsOutdoor(place.Cell)) return false;
+        var dx = place.X - forge.X + ((int)(place.Cell >> 24) - (int)(forge.Cell >> 24)) * OutdoorGrid.Block;
+        var dy = place.Y - forge.Y + ((int)((place.Cell >> 16) & 255) - (int)((forge.Cell >> 16) & 255)) * OutdoorGrid.Block;
+        return dx > -ForgeWest && dx < ForgeEast && dy > -ForgeSouth && dy < ForgeNorth;
+    }
+
     /// <summary>At start-up: a communal forge beside every town vendor who sells (the game's own forge model).</summary>
     private int PlaceForges()
     {
         if (_world is null) return 0;
         var population = _world.Population;
         var visual = ForgeLook;
-        var placed = 0;
+        var placed = 0; var crowded = 0;
+        var keepClear = population.Actors.Values.Where(a => a.IsNpc || a.IsPortal).ToList();
         foreach (var vendor in population.Actors.Values.Where(a => a.IsNpc && a.StoreOffers.Count > 0 && OutdoorGrid.IsOutdoor(a.At.Cell)).OrderBy(a => a.Id).ToList())
         {
             if (!StartArea.CommunalForges && StartArea.Near(vendor.At)) continue; // the start area is left clear of forges (StartArea.cs)
-            var (cell, x, y) = OutdoorGrid.Offset(vendor.At.Cell, vendor.At.X, vendor.At.Y, 4, 2);
-            var spot = population.Surfaces.OpenLand(cell, x, y) ?? population.Surfaces.Ground(new Placement(cell, x, y, vendor.At.Z, 0));
-            if (spot is null) continue;
+            // Where its base clears every person and portal (build 237: 4 m east and 2 m north of the vendor, the base covered the
+            // vendor, who stood in it to the hips: your "Human Weapon Vendor drawn sunk", Arwic, 10 December).
+            Placement? spot = null;
+            foreach (var (dx, dy) in ForgeOffsets)
+            {
+                var (cell, x, y) = OutdoorGrid.Offset(vendor.At.Cell, vendor.At.X, vendor.At.Y, dx, dy);
+                var at = population.Surfaces.OpenLand(cell, x, y) ?? population.Surfaces.Ground(new Placement(cell, x, y, vendor.At.Z, 0));
+                if (at is null || MathF.Abs(at.Z - vendor.At.Z) > 3 || keepClear.Any(a => UnderForge(at, a.At))) continue;
+                spot = at; break;
+            }
+            if (spot is null) { crowded++; continue; }
             var id = FirstForge | (uint)placed;
             if (population.Actors.ContainsKey(id)) continue;
             var forge = new WorldActor
@@ -140,7 +170,8 @@ internal sealed partial class GameServer
             };
             population.Add(forge); _forges.Add(id); placed++;
         }
-        Log.Info($"Communal forges: {placed}, beside every town vendor who sells.");
+        Log.Info($"Communal forges: {placed}, beside every town vendor who sells, each where its base clears every person and portal" +
+                 $"{(crowded > 0 ? $" ({crowded} vendor(s) have no clear ground near them and no forge)" : "")}.");
         return placed;
     }
 
@@ -206,6 +237,27 @@ internal sealed partial class GameServer
                 Tell("Vocations: " + string.Join("; ", Vocations.Select(v => $"{v} level {VocationLevel(who.VocationXp.GetValueOrDefault(v))} " +
                     $"({who.VocationXp.GetValueOrDefault(v)} CXP)")) + ".");
                 return true;
+            // The game's own craft skills, as the Craft tab holds them (NativeCraft.cs, build 227); "all" lists the ones not yet learnt too.
+            case "@craftskills":
+            {
+                var skills = _world?.Population.Crafting.NativeSkills.Values.OrderBy(s => s.Name).ToList() ?? [];
+                if (skills.Count == 0) { Tell("This world has no Legions craft skills (@vocations shows its crafting)."); return true; }
+                var all = words.Length > 1 && words[1].Equals("all", StringComparison.OrdinalIgnoreCase);
+                Tell($"Craft skills (the Craft tab): your free pool holds {who.AvailableCraftExperience:#,0} craft experience ({who.TotalCraftExperience:#,0} earned in all). " +
+                    "Crafting and gathering teach the skill used four fifths of what they give and put a fifth into the pool; the tab's raise spends the pool on any skill's next level.");
+                var now = DateTimeOffset.UtcNow;
+                var shown = skills.Where(s => all || who.CraftSkills.ContainsKey(s.Id)).Select(s =>
+                {
+                    var state = who.CraftSkills.GetValueOrDefault(s.Id);
+                    var level = state?.Level ?? 0;
+                    var rate = NativeCraft.LearningPercent(who, s, now);
+                    return $"{s.Name} {level}" + (level < s.MaximumLevel ? $" ({state?.Experience ?? 0:#,0}/{s.Cost(level):#,0} toward {level + 1})" : " (its highest)") +
+                        (rate < 100 ? $", learning at {rate}% today" : "");
+                }).ToList();
+                if (shown.Count == 0) Tell("No craft skill learnt yet: craft, gather, or press a skill's raise in the Craft tab (@craftskills all lists every one).");
+                else foreach (var chunk in shown.Chunk(9)) Tell(string.Join("; ", chunk) + ".");
+                return true;
+            }
             case "@extract" when words.Length == 2 && int.TryParse(words[1], out var n):
             {
                 var bag = who.Items.Where(i => i.Equipped == 0).ToList();
@@ -226,7 +278,8 @@ internal sealed partial class GameServer
                 AddMaterial(client, who, PyrealMote, motes);
                 AddMaterial(client, who, binder, 1);
                 var yields = $"{motes} {pyreal.Name} and 1 {other.Name}";
-                _characters.Save(); client.Send(Script2002.Initialize(who));
+                _characters.Save();
+                RefreshPack(client, who);
                 Tell($"You break {item.Name} down: {yields}. @imbue N at a forge spends them to raise another thing's quality.");
                 Log.Info($"Crafting: {who.Name} extracted {item.Name} into {yields}.");
                 return true;
@@ -250,7 +303,8 @@ internal sealed partial class GameServer
                 }
                 item.CraftQuality++;
                 RefreshCraftItem(client, item, true);
-                _characters.Save(); client.Send(Script2002.Initialize(who));
+                _characters.Save();
+                RefreshPack(client, who);
                 Tell($"You imbue {item.Name}: quality {item.CraftQuality} (+{item.CraftQuality} weapon damage or armour).");
                 return true;
             }

@@ -66,6 +66,21 @@ internal sealed partial class GameServer
                     break;
                 case QuestGoal.Collect:
                     if (string.IsNullOrWhiteSpace(q.Item)) problems.Add("no item to collect");
+                    // Its item must be something this world can make (build 235: on the Legions world none could be, so none dropped).
+                    if (!(q.ItemEntity != 0 && population.ItemTemplates.ContainsKey(q.ItemEntity)) && population.QuestToken is null)
+                        problems.Add("its item cannot be made in this world");
+                    if (q.Targets.Length == 0) problems.Add("no creature kinds");
+                    else
+                    {
+                        var placed = q.Targets.SelectMany(t => creatures[t]).ToList();
+                        targetPlaced = placed.Count;
+                        if (placed.Count == 0) problems.Add("no creature of its kinds is placed");
+                        else if (giver is not null)
+                        {
+                            nearest = placed.Select(a => WorldPopulation.Distance(giver.At, a.At)).Where(float.IsFinite).DefaultIfEmpty(float.NaN).Min();
+                            if (float.IsFinite(nearest) && nearest > 4000) problems.Add($"nearest creature is {nearest:0} m from the giver");
+                        }
+                    }
                     break;
                 case QuestGoal.Warden:
                     if (!population.DungeonList.Any(d => string.Equals(d.Name, q.Dungeon, StringComparison.OrdinalIgnoreCase))) problems.Add($"dungeon '{q.Dungeon}' is not in the world");
@@ -79,6 +94,7 @@ internal sealed partial class GameServer
                     else if (q.Receiver == q.Npc) problems.Add("receiver is the giver");
                     else if (receivers.All(a => unresolved.Contains(a.Id))) problems.Add("receiver has no verified standing surface");
                     if (string.IsNullOrWhiteSpace(q.Item)) problems.Add("no parcel named");
+                    if (population.QuestToken is null) problems.Add("its parcel cannot be made in this world");
                     break;
                 case QuestGoal.Escort:
                     if (q.Destination is null) problems.Add("no destination");

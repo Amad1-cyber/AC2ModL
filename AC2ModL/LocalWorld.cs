@@ -158,7 +158,7 @@ internal static class LocalWorld
     private static string TunnelPidFile => Path.Combine(TunnelFolder, "tunnel-host.pid");
     private static string CloudflaredPidFile => Path.Combine(TunnelFolder, "cloudflared.pid");
 
-    /// <summary>cloudflared.exe: the one AC2ModL downloaded (SETUP tab), else one MOD-AC2S keeps; null when this PC has none.</summary>
+    /// <summary>cloudflared.exe: the one AC2ModL downloaded (Settings), else one MOD-AC2S keeps; null when this PC has none.</summary>
     public static string? Cloudflared()
     {
         if (File.Exists(OwnCloudflared)) return OwnCloudflared;
@@ -173,7 +173,7 @@ internal static class LocalWorld
     {
         if (Problem() is { } world) return world;
         if (!File.Exists(TunnelConfig)) return "Hosting the world online is set up once by the owner of www.mod-ac2.net (setup-legions-tunnel.ps1). This PC has not been set up for it.";
-        if (Cloudflared() is null) return "cloudflared is not on this PC. Open the SETUP tab and press DOWNLOAD next to cloudflared.";
+        if (Cloudflared() is null) return "cloudflared is not on this PC. Open Settings (at the bottom of the window) and press DOWNLOAD next to cloudflared.";
         return null;
     }
 
