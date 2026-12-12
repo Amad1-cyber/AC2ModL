@@ -21,6 +21,7 @@ internal sealed partial class MainWindow
             Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(10), HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false
         });
+        grid.Children.Add(ShowStrip()); // the Show strip at the foot of the view (ShowStrip.cs)
         _scene.CameraChanged += RefreshViewportHud;
         return grid;
     }
@@ -28,7 +29,8 @@ internal sealed partial class MainWindow
     private void RefreshViewportHud()
     {
         var (cell, x, y) = SceneView.CellAt(_scene.FocusX, _scene.FocusY);
-        var editing = _readOnly ? "Read only" : _dirty ? "Unsaved edits" : _scene.Tool.ToString();
+        var editing = _scene.Tool == Tool.PortalDestination ? "Pick portal destination" :
+            _readOnly ? "Read only" : _dirty ? "Unsaved edits" : _scene.Tool.ToString();
         _viewportHud.Text = $"{(_scene.TopView ? "Top" : "Perspective")}  ·  {editing}\n" +
             $"{cell[..4]}  ·  E {x:0.0}  N {y:0.0}  Z {_scene.FocusZ:0.0} m\n{_worldState}";
     }

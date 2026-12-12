@@ -2,6 +2,7 @@
 // PackBuffer framing follows Pyrealium's script.rs/ui.rs. The 6330 layouts below
 // were recovered from this client's WLib function bodies and default WStates.
 using AC2RE.Definitions;
+using HeldAnchor = AC2RE.Definitions.HoldingLocation;
 
 namespace MODAC2.Server;
 
@@ -260,7 +261,7 @@ internal static class Script2002
         Arg(data, "items", () => Graph(data, Native(0x3B, new uint[] { (uint)bag.Length }.Concat(bag.SelectMany(i => new uint[] { (uint)i.Id, (uint)(i.Id >> 32) })).ToArray())));
     }
 
-    /// <summary>EXPERIMENT: WM_Inventory 0x5F, the equipment on its own (CPlayer 0x6F -> CInventorySystem 0x6).</summary>
+    /// <summary>WM_Inventory 0x5F resets the worn slots and their item profiles.</summary>
     internal static RawMessage EquipmentEvent(SavedCharacter character) => Call(0x820E005F, Build(data => WriteEquipment(data, character)));
 
     /// <summary>EXPERIMENT: WM_Inventory 0x53, the pack's contents on its own (CPlayer 0x37 -> CInventorySystem 0x1A).</summary>
@@ -375,10 +376,14 @@ internal static class Script2002
             (0x1, 0), (0x2, 1), (0x4, 2), (0x8, 3), (0x10, 4), (0x20, 5), (0x40, 6), (0x80, 4), (0x100, 9), (0x10000, 7), (0x20000, 8),
             (0x40000, 4), (0x80000, 4), (0x100000, 4), (0x200000, 4), (0x400000, 4), (0x800000, 4), (0x1000000, 4),
         };
+        // The 7160 client replaces a bucket when it appears again in a later run. Error and Devoted share one
+        // bucket, and Combat and PK share another. Splitting them left fewer nodes than the recorded count and
+        // crashed the client at +0x30A3F when it freed the options profile, during play or on exit.
+        var chatFontOrder = BucketOrder(kinds.Select(kind => kind.Type).ToArray()).ToArray();
         words.Add(TableHeader(kinds.Length));
-        foreach (var (type, colour) in kinds) { words.Add(type); words.Add(colour); }
+        foreach (var index in chatFontOrder) { words.Add(kinds[index].Type); words.Add(kinds[index].Colour); }
         words.Add(TableHeader(kinds.Length));
-        foreach (var (type, _) in kinds) { words.Add(type); words.Add(0); }
+        foreach (var index in chatFontOrder) { words.Add(kinds[index].Type); words.Add(0); }
         // Each chat window's channel: 1 say, 2 the general channel, 3 the fellowship, 4 the allegiance.
         words.Add(TableHeader(4));
         foreach (var (window, type) in new (uint, uint)[] { (1, 0x10), (2, 0x80000), (3, 0x10000), (4, 0x20000) }) { words.Add(window); words.Add(type); }
@@ -391,15 +396,15 @@ internal static class Script2002
     /// <summary>What is worn, as a hash of InventProfile: by location (an ARHash) or by the item's id (an LRHash).</summary>
     private static void InventoryMap(AC2Writer data, SavedItem[] worn, bool byLocation)
     {
-        var equipment = byLocation;
-        var items = worn.OrderBy(i => (equipment ? i.Equipped : i.Id) % 11).ToArray();
+        // Match TableHeader's bucket count. The LRHash uses the entire 64-bit item ID.
+        var items = worn.OrderBy(i => (byLocation ? i.Equipped : i.Id) % TableBuckets).ToArray();
         var payload = new List<uint> { TableHeader(items.Length) };
         for (var i = 0; i < items.Length; i++) {
-            if (equipment) payload.Add(items[i].Equipped);
+            if (byLocation) payload.Add(items[i].Equipped);
             else { payload.Add((uint)items[i].Id); payload.Add((uint)(items[i].Id >> 32)); }
             payload.Add((uint)(2 + i * 4));
         }
-        var objects = new List<Heap> { Native(equipment ? 0x11u : 0x40u, payload.ToArray()) };
+        var objects = new List<Heap> { Native(byLocation ? 0x11u : 0x40u, payload.ToArray()) };
         foreach (var item in items) {
             var root = (uint)objects.Count + 1;
             objects.Add(Object(0x1F9, Ref(root + 1), Int(item.Mask), Int(item.Equipped), Int(item.Implement), ((uint)item.Id, 0x82), ((uint)(item.Id >> 32), 0xCD)));
@@ -518,7 +523,7 @@ internal static class Script2002
         var own = OwnHoldingLocation(item);
         if (item.Equipped == 0x40 && owner.Items.FirstOrDefault(other => other != item && other.Equipped == 0x80) is { } offHand &&
             OwnHoldingLocation(offHand) == own)
-            foreach (var other in new[] { item.Hand, item.Secondary, own == 1 ? 2u : 1u })
+            foreach (var other in new[] { PrimaryHoldingLocation(item), item.Secondary, own == 1 ? 2u : 1u })
                 if (other != 0 && other != own) return other;
         return own;
     }
@@ -527,9 +532,14 @@ internal static class Script2002
     private static uint OwnHoldingLocation(SavedItem item)
     {
         var preferred = item.Preferred is 0x40 or 0x80 ? item.Preferred : 0x40u;
-        if (item.Equipped == preferred || item.Equipped is not (0x40 or 0x80)) return item.Hand;
+        if (item.Equipped == preferred || item.Equipped is not (0x40 or 0x80)) return PrimaryHoldingLocation(item);
         return item.Secondary != 0 ? item.Secondary : item.Equipped == 0x80 ? 2u : 1u;
     }
+
+    // The Fine Weapon loot template is a sword but names the Celestrum anchor as its primary hold.
+    private static uint PrimaryHoldingLocation(SavedItem item) =>
+        item.Implement == (uint)ImplementType.Sword && item.Hand == (uint)HeldAnchor.Celestrum
+            ? (uint)HeldAnchor.RHand : item.Hand;
 
     /// <summary>
     /// Puts an item's model in its holder's hand (<c>Physics__Parent</c> 0x10087, AC2RE ParentMsg: the item with its lifetime

@@ -119,7 +119,10 @@ internal sealed class Terrain
     public double? SurfaceHeight(double worldX, double worldY)
         => SampleHeight(worldX, worldY, matchMesh: true);
 
-    private double? SampleHeight(double worldX, double worldY, bool matchMesh)
+    public double? PortalLandingHeight(double worldX, double worldY)
+        => SampleHeight(worldX, worldY, matchMesh: true, portalLanding: true);
+
+    private double? SampleHeight(double worldX, double worldY, bool matchMesh, bool portalLanding = false)
     {
         if (worldX < 0 || worldY < 0) return null;
         var bx = (int)(worldX / Block); var by = (int)(worldY / Block);
@@ -130,9 +133,40 @@ internal sealed class Terrain
         var c = Math.Clamp((int)lx, 0, Side - 2); var r = Math.Clamp((int)ly, 0, Side - 2);
         double fx = lx - c, fy = ly - r;
         double h00 = Vertex(key, c, r)!.Value, h10 = Vertex(key, c + 1, r)!.Value, h01 = Vertex(key, c, r + 1)!.Value, h11 = Vertex(key, c + 1, r + 1)!.Value;
+        if (portalLanding)
+            return WalkableHeight(key, c, r, fx, fy, h00, h10, h01, h11);
         if (matchMesh) return fx >= fy ? h00 * (1 - fx) + h10 * (fx - fy) + h11 * fy :
             h00 * (1 - fy) + h01 * (fy - fx) + h11 * fx;
         return h00 * (1 - fx) * (1 - fy) + h10 * fx * (1 - fy) + h01 * (1 - fx) * fy + h11 * fx * fy;
+    }
+
+    // Match the server's native terrain triangles and walkable slope limit for portal destinations.
+    private double? WalkableHeight(ushort key, int c, int r, double u, double v, double h00, double h10, double h01, double h11)
+    {
+        if (Type(key, c, r) == CaveMouth || Type(key, c + 1, r) == CaveMouth ||
+            Type(key, c, r + 1) == CaveMouth || Type(key, c + 1, r + 1) == CaveMouth)
+            return null;
+
+        uint gx = (uint)((key >> 8) * Cells + c), gy = (uint)((key & 255) * Cells + r);
+        var seed = unchecked((gy * gx * gx * 0x39557FCF - 0x4A6506DB) * gy - gx * 0x6B3C5F11 + 0xAE226CEB);
+        double height, dx, dy;
+        if ((seed & 0x80000000) != 0)
+        {
+            (dx, dy) = u >= v ? (h10 - h00, h11 - h10) : (h11 - h01, h01 - h00);
+            height = h00 + dx * u + dy * v;
+        }
+        else if (u + v <= 1)
+        {
+            (dx, dy) = (h10 - h00, h01 - h00);
+            height = h00 + dx * u + dy * v;
+        }
+        else
+        {
+            (dx, dy) = (h11 - h01, h11 - h10);
+            height = h11 - dx * (1 - u) - dy * (1 - v);
+        }
+        var maxRise = Spacing * Math.Tan(55 * Math.PI / 180);
+        return height > _sea && dx * dx + dy * dy <= maxRise * maxRise ? height : null;
     }
 
     /// <summary>The colour of a vertex: height tint, the terrain type's faint hue, water and cave mouths (as the 2D map drew it).</summary>

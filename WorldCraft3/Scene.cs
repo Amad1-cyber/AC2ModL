@@ -9,7 +9,7 @@ using MODAC2.WorldCraft;
 
 namespace WorldCraft3;
 
-internal enum Tool { Select, Move, Rotate, Scale, Place, Start }
+internal enum Tool { Select, Move, Rotate, Scale, Place, Start, PortalDestination }
 
 /// <summary>
 /// World Craft's 3D view streams terrain, archived scenery and editable placement models. Right-drag
@@ -17,7 +17,7 @@ internal enum Tool { Select, Move, Rotate, Scale, Place, Start }
 /// Left-click selects (Ctrl adds); the Move tool drags the selection over the ground (X or Y held: along that axis; Z held: up and
 /// down), Rotate turns it, Scale sizes it; Snap rounds to the grid. Every change is reported for the window to validate and commit.
 /// </summary>
-internal sealed class SceneView : Border
+internal sealed partial class SceneView : Border
 {
     private const double Block = Terrain.Block;
     private readonly Viewport3D _viewport = new() { ClipToBounds = true };
@@ -92,6 +92,7 @@ internal sealed class SceneView : Border
         _viewport.Children.Add(new ModelVisual3D { Content = _scenery });
         _viewport.Children.Add(new ModelVisual3D { Content = _groundCover });
         _viewport.Children.Add(new ModelVisual3D { Content = _objects });
+        _viewport.Children.Add(new ModelVisual3D { Content = _outlines }); // the Show strip's outlines (SceneOutlines.cs)
         _viewport.Children.Add(new ModelVisual3D { Content = _overlay });
         _viewport.Children.Add(new ModelVisual3D { Content = _layers });
         _viewport.Children.Add(new ModelVisual3D { Content = _regions });
@@ -181,13 +182,14 @@ internal sealed class SceneView : Border
         {
             _ortho.Position = new Point3D(focus.X, focus.Y, focus.Z + 3000); _ortho.LookDirection = new Vector3D(0, 0, -1);
             _ortho.UpDirection = new Vector3D(Math.Sin(Yaw), Math.Cos(Yaw), 0); // the top view turned as the 3D view is
-            _ortho.Width = Distance * 2; _viewport.Camera = _ortho; DrawStarts(); CameraChanged?.Invoke(); return;
+            _ortho.Width = Distance * 2; _viewport.Camera = _ortho; DrawStarts(); ResizeOutlines(); CameraChanged?.Invoke(); return;
         }
         var dir = new Vector3D(Math.Sin(Yaw) * Math.Cos(Pitch), Math.Cos(Yaw) * Math.Cos(Pitch), -Math.Sin(Pitch));
         _perspective.Position = focus - dir * Distance; _perspective.LookDirection = dir * Distance;
         _perspective.FarPlaneDistance = Math.Max(2000, (Radius + 1) * Block * 1.6 + Distance);
         _viewport.Camera = _perspective;
         DrawStarts(); // the P turns to face the camera and keeps its size on screen
+        ResizeOutlines();
         CameraChanged?.Invoke();
     }
 
@@ -414,8 +416,8 @@ internal sealed class SceneView : Border
 
     public void RebuildMarkers()
     {
-        _objects.Children.Clear(); _markerIds.Clear(); _markers.Clear();
-        if (double.IsNaN(_originX) || _shownCentre is not { } centre) return;
+        _objects.Children.Clear(); _markerIds.Clear(); _markers.Clear(); _markerKinds.Clear();
+        if (double.IsNaN(_originX) || _shownCentre is not { } centre) { DrawOutlines(); MarkersRebuilt?.Invoke(); return; }
         foreach (var key in Around(centre))
             foreach (var actor in ActorsIn(key))
             {
@@ -424,7 +426,9 @@ internal sealed class SceneView : Border
             }
         DrawGizmo();
         DrawStarts();
+        DrawOutlines();
         if (ShowDensity) DrawLayers();
+        MarkersRebuilt?.Invoke();
     }
 
     /// <summary>
@@ -518,6 +522,7 @@ internal sealed class SceneView : Border
         }
         _objects.Children.Add(model);
         _markers[actor.Id] = model;
+        _markerKinds[actor.Id] = OutlineKind(actor);
     }
 
     private static Material Highlight(Material paint, Material? emphasis)
@@ -558,6 +563,7 @@ internal sealed class SceneView : Border
         {
             if (result is not RayMeshGeometry3DHitTestResult hit || hit.ModelHit is not GeometryModel3D model) return HitTestResultBehavior.Continue;
             if (!groundOnly && _markerIds.TryGetValue(model, out var found)) { id = found; return HitTestResultBehavior.Stop; }
+            if (!groundOnly && OutlineAt(model, hit.VertexIndex1) is { } outlined) { id = outlined; return HitTestResultBehavior.Stop; }
             if (_landModels.Contains(model)) { ground = hit.PointHit; return groundOnly || id is null ? HitTestResultBehavior.Stop : HitTestResultBehavior.Continue; }
             return HitTestResultBehavior.Continue;
         }, new PointHitTestParameters(at));
@@ -577,7 +583,7 @@ internal sealed class SceneView : Border
         if (e.ChangedButton != MouseButton.Left) return;
         var (id, ground) = Pick(_last);
         if (ground is { } g) { LastGround = (g.X + _originX, g.Y + _originY, g.Z); }
-        if (Tool is Tool.Place or Tool.Start)
+        if (Tool is Tool.Place or Tool.Start or Tool.PortalDestination)
         {
             if (ground is not null && LastGround is { } p) GroundClicked?.Invoke(p.X, p.Y, p.Z);
             return;
@@ -602,7 +608,7 @@ internal sealed class SceneView : Border
         _drag = Selection.Select(Find).OfType<CraftActor>().Select(a => (CraftDocument.Clone(a), CraftDocument.Clone(a))).ToList();
         _dragStart = Tool == Tool.Move ? GroundUnder(_last) is { } g ? (g.X, g.Y) : null : (_last.X, _last.Y);
         if (_dragStart is null || _drag.Count == 0) return;
-        _dragging = true; CaptureMouse();
+        _dragging = true; CaptureMouse(); HideOutlines();
     }
 
     private void OnMouseMove(object sender, MouseEventArgs e)
@@ -662,7 +668,7 @@ internal sealed class SceneView : Border
     private void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (_dragging && e.ChangedButton == MouseButton.Left) EndDrag();
-        if (e.ChangedButton is MouseButton.Right or MouseButton.Middle) { _orbiting = _panning = false; }
+        if (e.ChangedButton is MouseButton.Right or MouseButton.Middle) { _orbiting = _panning = false; if (Outlined.Count > 0) DrawOutlines(); } // sized for the new view
         if (!_dragging && IsMouseCaptured) ReleaseMouseCapture();
     }
 
@@ -672,6 +678,7 @@ internal sealed class SceneView : Border
         var changed = _drag.Where(d => d.Before.Cell != d.Now.Cell || d.Before.X != d.Now.X || d.Before.Y != d.Now.Y || d.Before.Z != d.Now.Z ||
                                        d.Before.Heading != d.Now.Heading || d.Before.Scale != d.Now.Scale).Select(d => d.Now).ToList();
         _drag = new();
+        DrawOutlines(); // round the placements where they were let go
         if (changed.Count > 0) Moved?.Invoke(changed);
     }
 
@@ -690,7 +697,7 @@ internal sealed class SceneView : Border
         {
             case Key.W: FocusX += fx * step; FocusY += fy * step; break;
             case Key.S when !Keyboard.Modifiers.HasFlag(ModifierKeys.Control): FocusX -= fx * step; FocusY -= fy * step; break;
-            case Key.A: FocusX -= fy * step; FocusY += fx * step; break;
+            case Key.A when !Keyboard.Modifiers.HasFlag(ModifierKeys.Control): FocusX -= fy * step; FocusY += fx * step; break; // Ctrl+A: the window selects
             case Key.D: FocusX += fy * step; FocusY -= fx * step; break;
             case Key.Q: FocusZ -= step * 0.5; UpdateCamera(); e.Handled = true; return;
             case Key.E: FocusZ += step * 0.5; UpdateCamera(); e.Handled = true; return;

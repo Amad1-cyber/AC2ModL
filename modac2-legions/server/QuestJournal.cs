@@ -9,6 +9,8 @@ internal sealed class SavedQuestJournal
     public string Text { get; set; } = "";
     public uint Status { get; set; } = 0x10000000;
     public uint Phase { get; set; } = 1;
+    /// <summary>The level the quest is meant for: the Quest window's "Intended Level" (0 until build 244 for every quest).</summary>
+    public uint Level { get; set; }
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset DoneAt { get; set; }
     public uint LimitSeconds { get; set; }
@@ -34,7 +36,7 @@ internal static class QuestJournalWire
         w.Write(q.Id); new StringInfo(shown).write(w); new StringInfo(story).write(w); w.Write(0x41003418u);
         // 6330 native UI compares status exactly (0x59DE50); phase has its own separate word.
         w.Write(q.Status & 0xF0000000u); w.Write(q.Phase); new StringInfo(doing).write(w);
-        w.Write(0u); // challenge level
+        w.Write(q.Level); // challenge level: the Quest window's "Intended Level"
         w.Write(0d); w.Write(0d);
         w.Write(q.LimitSeconds > 0 ? 1u : 0u);
         w.Write(q.LimitSeconds > 0 ? Math.Max(0, q.LimitSeconds - (now - q.StartedAt).TotalSeconds) : 0d);
@@ -102,8 +104,8 @@ internal sealed partial class GameServer
         // What to do now comes first, the story after it (0.4.38, your "unclutter the journal").
         var who = giver is null ? "your quest giver" : $"{giver.Name}{(TownOf(giver.At) is { Length: > 0 } town ? $" in {town}" : "")}";
         var entry = new SavedQuestJournal { Id = quest.Id, Title = quest.Title,
-            Text = $"{Objective(quest, done)}. {(completed ? "Done." : done >= quest.Goal ? $"Return to {who}." : $"From {who}.")}\n\n{quest.Text}",
-            Status = completed ? 0x30000000u : 0x10000000u, Phase = phase,
+            Text = $"{ObjectiveOf(c, quest, done)}. {(completed ? "Done." : done >= quest.Goal ? $"Return to {who}." : $"From {who}.")}\n\n{quest.Text}",
+            Status = completed ? 0x30000000u : 0x10000000u, Phase = phase, Level = PlayerProgression.Reachable(quest.Level),
             StartedAt = active?.StartedAt ?? c.QuestJournal.GetValueOrDefault(quest.Id)?.StartedAt ?? DateTimeOffset.UtcNow,
             DoneAt = completed ? DateTimeOffset.UtcNow : default, LimitSeconds = active is not null ? quest.LimitSeconds : 0,
             RepeatSeconds = quest.RepeatSeconds };

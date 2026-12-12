@@ -17,6 +17,8 @@ internal sealed partial class GameServer
         if (item is null)
         { client.Send(Script2002.Chat("That item is not in your backpack.")); return; }
         if (IsSalvagingKit(item)) { UseSalvagingKit(client, character, item, target); return; }
+        // The Old Cragstone Excavation's seal fragments, seal and blueprints, double-clicked or used on something (CragstoneExcavation.cs).
+        if (UseExcavationItem(client, character, item)) return;
         if (target != 0)
         { client.Send(Script2002.Chat("This item only supports use on yourself.")); return; }
         if (IsManual(item)) { ShowManual(client, whole: true); return; } // the Beginner's Manual, read (ManualGameplay.cs)

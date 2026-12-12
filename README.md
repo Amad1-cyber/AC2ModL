@@ -9,10 +9,10 @@ The programs themselves (the same files the site offers) are on the [Releases](.
 | Folder | What it is | Version |
 | --- | --- | --- |
 | `publish.ps1`, `AC2ModL/` | The AC2ModL launcher (WPF, .NET 10, Windows) | 1.7.0 build 17 |
-| `modac2-legions/` | The Legions world engine (MOD-AC2S server, .NET 10) | 1.0.9 build 239 |
+| `modac2-legions/` | The Legions world engine (MOD-AC2S server, .NET 10) | 1.0.9 build 245 |
 | `LegionsServerTool/` | The Legions Server Tool: hosts a Legions world of your own, with your own rules (WPF, .NET 10) | 1.1.0 build 2 |
-| `WorldCraft3/` | MOD-AC2 World Craft 3: the 3D editor for a Legions world on your own PC (WPF, .NET 10); see its `README.md` | 3.1.0 build 4 |
-| `legions-site/` | Legions lobby (Cloudflare Durable Object) and the `/legions/` web pages | matches launcher 1.7.0 |
+| `WorldCraft3/` | MOD-AC2 World Craft 3: the 3D editor for a Legions world on your own PC (WPF, .NET 10); see its `README.md` | 3.3.0 build 7 |
+| `legions-site/` | Legions lobby (Cloudflare Durable Object) and the `/legions/` web pages | as on the site on 11 December 2026 |
 
 ### modac2-legions
 

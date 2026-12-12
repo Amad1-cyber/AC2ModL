@@ -129,7 +129,7 @@ internal sealed partial class GameServer
         // A recipe that makes one of several things (the Legions Practice recipes) draws it now, by its table's weights.
         chosen = chosen.Drawn(SteadyCrafting ? new Random(1) : Random.Shared);
         if (chosen.Operation.Kind == CraftKind.Mine) return UseMiningRecipe(client, chosen);
-        if (!CraftStation(client, out var crafter)) return ErrorType.Craft_ActionFailed;
+        if (!CraftStation(client, out var crafter, CraftedAnywhere(chosen))) return ErrorType.Craft_ActionFailed;
         if (DateTimeOffset.UtcNow < crafter.CraftReadyAt) { Tell("Wait a moment before crafting again."); return ErrorType.Craft_ActionsLocked; }
         if (!RecipeOpen(catalog, crafter, chosen)) { Tell("That recipe is locked: master its preceding recipe first, or craft it at Arwic's Crafting Hall, where every recipe is open."); return ErrorType.Craft_RecipeNotKnown; }
         if (crafter.Level < PlayerProgression.Reachable(chosen.Level)) { Tell($"This recipe requires level {PlayerProgression.Reachable(chosen.Level)}."); return ErrorType.Craft_LevelTooLow; }
@@ -275,6 +275,7 @@ internal sealed partial class GameServer
         Log.Info($"Crafting: {crafter.Name} made recipe {chosen.Id}, using {plan.Values.Sum(q => (long)q)} units and {chosen.Gold} gold.");
         CraftEffect(client, crafter, mutated.Count > 0 ? CraftSuccessHighEffect : properties.Count > 0 || communal ? CraftSuccessMidEffect : CraftSuccessLowEffect);
         if (taught is not null && nativeSkill is null) CraftEffect(client, crafter, CraftLevelUpEffect); // TeachCraftSkill shows its own
+        ExcavationCrafted(client, crafter, chosen); // the Cragstone Library Seal made whole (CragstoneExcavation.cs)
         return 0;
     }
 
@@ -292,13 +293,14 @@ internal sealed partial class GameServer
         if (client.SceneReady && client.Playing == crafter) BroadcastPlayer(client, DoFx(crafter.Id, crafter.Instance, ++client.BehaviorStamp, effect));
     }
 
-    private bool CraftStation(Connection client, out SavedCharacter who)
+    /// <param name="anywhere">A recipe made without a workbench (the Old Cragstone Library Seal's: CragstoneExcavation.cs).</param>
+    private bool CraftStation(Connection client, out SavedCharacter who, bool anywhere = false)
     {
         who = null!;
         if (client.Playing is not { Health: > 0 })
         { client.Send(Script2002.Chat("You must be alive to craft or buy materials.")); return false; }
         var character = client.Playing!;
-        if (!TryCurrentShop(client, out _, out _) && NearForge(character) is null)
+        if (!anywhere && !TryCurrentShop(client, out _, out _) && NearForge(character) is null)
         { client.Send(Script2002.Chat("Double-click a nearby vendor first, or stand at a Communal Forge; crafting and material purchases use a workbench.")); return false; }
         if (client.Attacking || _world!.Population.Actors.Values.Any(a => a.IsCreature && a.Health > 0 && a.Attacker == character.Id))
         { client.Send(Script2002.Chat("Leave combat before crafting or buying materials.")); return false; }

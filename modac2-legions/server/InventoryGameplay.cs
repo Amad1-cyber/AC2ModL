@@ -211,6 +211,14 @@ internal sealed partial class GameServer
         var otherHands = !Apparel.IsHand(request.Slot) ? 0u : character.Items.Where(other => other != changed[0] && other.Equipped != 0)
             .Aggregate(0u, (mask, other) => mask | (other.Equipped & 0xC0u));
         SendEquipmentChange(client, character, changed, request.Slot, otherHands, request.Equip ? sent : null, request.Equip ? request.BagIndex : null);
+        // The Legions handler compares its local backpack ordinal to the server's ordinal when applying the reply.
+        // It can reject that update after changing its worn-item lookup. Follow the replies with both authoritative
+        // lists so the paper doll and backpack agree even when the client's previous lists had drifted.
+        if (client.LegionsClient)
+        {
+            client.Send(Script2002.EquipmentEvent(character));
+            RefreshPack(client, character);
+        }
         client.Send(Script2002.Chat(message, 8));
         if (Apparel.IsHand(request.Slot)) SetCombat(client, client.Attacking);
         // Worn clothing shows on the body, which the game does not redraw by itself.
@@ -317,7 +325,7 @@ internal sealed partial class GameServer
     /// a replaced weapon gets an unequip acknowledgement after it.</item>
     /// </list>
     /// Other players who can see the character are shown the new worn item or told to drop the one that left the hand, the same
-    /// way in every style. There is deliberately no full inventory re-initialisation.
+    /// way in every style.
     /// </summary>
     /// <param name="changed">The incoming item first, then the one it replaces.</param>
     /// <param name="sent">The game's own equip request (style 'C' answers the incoming item with it); null when there is none.</param>

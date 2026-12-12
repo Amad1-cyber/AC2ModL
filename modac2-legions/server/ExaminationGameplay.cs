@@ -145,7 +145,7 @@ internal sealed partial class GameServer
 
         var person = self.Id == id
             ? self
-            : _clients.Values.FirstOrDefault(other => other.Playing?.Id == id && client.Visible.Contains(id))?.Playing;
+            : client.Visible.Contains(id) ? _clients.Values.FirstOrDefault(other => other.SceneReady && other.Playing?.Id == id)?.Playing : null;
         if (person is not null)
         {
             var about = PersonLines(person, person == self);
@@ -183,7 +183,9 @@ internal sealed partial class GameServer
         if (client.BenchItems.TryGetValue(id, out var bench)) return (new StringInfo(bench.Shown.Name), BenchLines(client, bench.Code));
 
         if (_world?.Population.Actors.TryGetValue(id, out var actor) == true && client.Visible.Contains(id))
-            return (actor.NativeName ?? new StringInfo(actor.Name), ActorLines(self, actor));
+            return actor.CraftGroundItem is { } ground
+                ? (new StringInfo(actor.Name), ItemLines(self, ground, "On the ground."))
+                : (actor.NativeName ?? new StringInfo(actor.Name), ActorLines(self, actor));
 
         return (new StringInfo("Unknown"), ["That object is not available to examine."]);
     }
@@ -342,7 +344,7 @@ internal sealed partial class GameServer
             lines.Add(shard.Title.Length > 0 ? $"{shard.Title}: {shard.Story}" : shard.Story);
             lines.Add("Double-click it, or come near, to see its vision of Dereth's past.");
         }
-        else lines.Add("A part of the world.");
+        else lines.Add(actor.Description.Length > 0 ? actor.Description : "A part of the world.");
         return lines;
     }
 }

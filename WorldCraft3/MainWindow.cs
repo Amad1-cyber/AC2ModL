@@ -80,7 +80,15 @@ internal sealed partial class MainWindow : Window
         FocusStart();
         _scene.SelectionChanged += OnSceneSelection;
         _scene.Moved += moved => Safely(() => Commit(moved, $"Moved {moved.Count} placement(s)."));
-        _scene.GroundClicked += (x, y, z) => Safely(() => { if (_scene.Tool == Tool.Start) SetSharedStart(x, y, z); else PlaceAt(x, y, z); });
+        _scene.GroundClicked += (x, y, z) => Safely(() =>
+        {
+            switch (_scene.Tool)
+            {
+                case Tool.Start: SetSharedStart(x, y, z); break;
+                case Tool.PortalDestination: PickPortalLanding(x, y); break;
+                case Tool.Place: PlaceAt(x, y, z); break;
+            }
+        });
         _scene.Starts = StartMarks;
         _scene.Status += text => _status.Text = text;
         _inspector.Changed += property => Safely(() => InspectorChanged(property));
@@ -144,6 +152,7 @@ internal sealed partial class MainWindow : Window
         var startTool = new ToggleButton { Content = "P · Player start", IsEnabled = !_readOnly,
             ToolTip = "P: every race starts where you click the ground (or press P with the mouse over the land). Esc stops." };
         startTool.Click += (_, _) => StartPlacingStart(); _toolButtons[Tool.Start] = startTool; Add(startTool);
+        Add(PortalCreatorButton());
         var snap = new CheckBox { Content = "Snap", VerticalAlignment = VerticalAlignment.Center, ToolTip = "Round moves to the grid, turns to 1/32 of a circle, sizes to 0.1" };
         snap.Click += (_, _) => _scene.Snap = snap.IsChecked == true; Add(snap);
         Add(Cycle("Grid", [0.5, 1, 2, 5, 10], 1, v => _scene.Grid = v, v => $"{v:0.#} m", "The grid Snap rounds moves to"));
@@ -380,6 +389,7 @@ internal sealed partial class MainWindow : Window
     private void LoadRuntime()
     {
         _catalog = File.Exists(_world.Catalog) ? JsonSerializer.Deserialize<List<CraftActor>>(File.ReadAllText(_world.Catalog)) ?? new() : new();
+        _portalMapPlaces = null;
         OpenPreviewAssets();
         _scene.Land = Terrain.Load(_world.TerrainFile);
         RefreshLandEdits();
@@ -556,6 +566,8 @@ internal sealed partial class MainWindow : Window
         M("Add to group…", () => { SelectOnly(a.Id, false); AddToGroup(); });
         if (!_readOnly && (a.Kind == "Enemy" || a.Role == CraftPlacementRole.Chest || ChestAppearance(a)))
             M("Edit loot…", () => { SelectOnly(a.Id, false); EditPlacementLoot(); });
+        if (!_readOnly && a is { Kind: "Portal", Enabled: true })
+            M("Change portal destination…", () => OpenPortalCreator(Row(a.Id)));
         item.ContextMenu = menu;
         return item;
     }
@@ -610,6 +622,7 @@ internal sealed partial class MainWindow : Window
         _scene.Tool = tool;
         RefreshViewportHud();
         if (tool != Tool.Place) { _placing = null; _placingPrefab = null; }
+        if (tool != Tool.PortalDestination) _pickPortalDestination = null;
         foreach (var (t, b) in _toolButtons) { b.IsChecked = t == tool; b.Background = t == tool ? Theme.Royal : Theme.Field; }
     }
 
@@ -643,9 +656,10 @@ internal sealed partial class MainWindow : Window
         {
             var heading = _randomHeading.IsChecked == true ? (byte)Random.Shared.Next(256) : template.Heading;
             var a = NewFrom(template, x, y, z, heading, template.Scale);
-            if (a.Role != CraftPlacementRole.Inherit) SetTool(Tool.Select);
+            var oneShot = a.Role != CraftPlacementRole.Inherit || a.PortalDestination is not null;
             Commit([a], $"Placed {a.Name} at {a.Cell} {a.X:0.0}, {a.Y:0.0}." +
-                (a.Role == CraftPlacementRole.Inherit ? " Click again for another; Esc stops." : ""));
+                (oneShot ? " Save to apply." : " Click again for another; Esc stops."));
+            if (oneShot) SetTool(Tool.Select);
             _scene.Selection.Clear(); _scene.Selection.Add(a.Id); _scene.RebuildMarkers(); ShowInspector(); RefreshTree();
         }
         else if (_placingPrefab is { } prefab)
@@ -1076,13 +1090,15 @@ internal sealed partial class MainWindow : Window
             case Key.D3: SetTool(Tool.Rotate); break;
             case Key.D4: SetTool(Tool.Scale); break;
             case Key.P when !ctrl: PlayerStartKey(); break;
+            case Key.O when !ctrl: ToggleAllOutlines(); break;
+            case Key.A when ctrl: SelectShown(null); break;
             default: return;
         }
         e.Handled = true;
     }
 
     /// <summary>Draws the window into a picture without showing it on the desktop (the tests' --snapshot), then closes.</summary>
-    public void Snapshot(string png, string? tab = null, bool top = false, bool layers = false, string? view = null)
+    public void Snapshot(string png, string? tab = null, bool top = false, bool layers = false, string? view = null, string? outline = null, bool select = false)
     {
         _snapshotting = true;
         _scene.ShowGrid = _scene.ShowDensity = layers;
@@ -1107,6 +1123,19 @@ internal sealed partial class MainWindow : Window
                     if (string.Equals(item.Header as string, tab, StringComparison.OrdinalIgnoreCase)) tabs.SelectedItem = item;
         if (top) { _scene.Distance = 400; _scene.ToggleTop(); }
         UpdateLayout(); _scene.Settle();
+        if (outline is not null)
+        {
+            // --outline all, or kinds such as Enemy,NPC: the Show strip's outlines (and with --select, its Select them).
+            var kinds = outline.Equals("all", StringComparison.OrdinalIgnoreCase) ? SceneView.OutlineKinds.Select(k => k.Kind)
+                : outline.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Select(w => SceneView.OutlineKinds.FirstOrDefault(k => k.Kind.Equals(w, StringComparison.OrdinalIgnoreCase) || k.Label.Equals(w, StringComparison.OrdinalIgnoreCase)).Kind ??
+                                 throw new ArgumentException($"--outline: no kind {w} (all, or {string.Join(", ", SceneView.OutlineKinds.Select(k => k.Label))})."));
+            SetOutlined(kinds);
+            if (select) SelectShown(null);
+            UpdateLayout();
+            Console.WriteLine($"Show: {_scene.OutlinedCount} placements outlined ({string.Join(", ", SceneView.OutlineKinds.Select(k => $"{k.Label} {_scene.CountInView().GetValueOrDefault(k.Kind)}"))} in view); " +
+                              $"{_scene.Selection.Count} selected. {_status.Text}");
+        }
         Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         var content = (FrameworkElement)Content;
         var bitmap = new RenderTargetBitmap((int)Math.Max(1, content.ActualWidth), (int)Math.Max(1, content.ActualHeight), 96, 96, PixelFormats.Pbgra32);

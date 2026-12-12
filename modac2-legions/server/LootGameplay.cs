@@ -413,6 +413,7 @@ internal sealed partial class GameServer
             if (owned.Quest != 0 && character.ActiveHunts.ContainsKey(owned.Quest) &&
                 _world?.Population.HuntQuests.FirstOrDefault(q => q.Id == owned.Quest) is { } collectQuest)
                 UpdateJournal(client, collectQuest);
+            ExcavationItemTaken(client, character, owned); // a seal fragment of the Old Cragstone Excavation (CragstoneExcavation.cs)
             if (request.MoveData is not null) PutInBag(character, owned, packSlot);
             reward.Items.Remove(item);
             _characters.Save();

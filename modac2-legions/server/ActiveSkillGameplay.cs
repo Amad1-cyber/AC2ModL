@@ -58,7 +58,8 @@ internal sealed partial class GameServer
 
     private void StartSkillCooldown(SavedCharacter character, SkillDefinition skill)
     {
-        character.SkillCooldowns[skill.Id] = DateTimeOffset.UtcNow.AddSeconds(skill.Reset);
+        // Sooner under the Warder of Cragstone's blessing (CragstoneExcavation.cs); the skill window shows the shorter wait.
+        character.SkillCooldowns[skill.Id] = DateTimeOffset.UtcNow.AddSeconds(skill.Reset * RechargeFactor(character));
         if (_clients.Values.FirstOrDefault(c => c.Playing == character) is { } client) SendSkillInfo(client, skill.Id);
     }
 }

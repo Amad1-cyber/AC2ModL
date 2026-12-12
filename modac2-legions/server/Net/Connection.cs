@@ -126,6 +126,8 @@ internal sealed class Connection
     /// <summary>The creature family a drunk slayer elixir is against and until when (SlayerGameplay.cs).</summary>
     public string SlayerFamily { get; set; } = "";
     public float SlayerUntil { get; set; }
+    /// <summary>Until when the Warder of Cragstone's reward quickens the character's skills (CragstoneExcavation.cs).</summary>
+    public float HasteUntil { get; set; }
     /// <summary>When the Legions game was last answered an allegiance query, and which one (the game re-asks at once after each answer; see QueryAllegiance).</summary>
     public float AllegianceAnsweredAt { get; set; } = -10f;
     public ulong AllegianceAnsweredTarget { get; set; } = ulong.MaxValue;

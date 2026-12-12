@@ -227,6 +227,8 @@ internal sealed class ActiveHunt
 {
     public uint Kills { get; set; }
     public DateTimeOffset StartedAt { get; set; }
+    /// <summary>How far a quest of several steps has come, for those that keep it (the Old Cragstone Excavation: CragstoneExcavation.cs).</summary>
+    public uint Stage { get; set; }
 }
 
 /// <summary>One Legions craft skill of a character (the game's CraftSkillRecord): see <see cref="NativeCraft"/>.</summary>

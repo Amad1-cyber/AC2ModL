@@ -10,7 +10,8 @@ namespace WorldCraft3;
 ///   --server DIR   a server engine's folder
 ///   --game DIR     the world's game folder, where the world does not name it
 ///   --legions      open the Legions world the launcher hosts, without the picker
-///   --snapshot PNG draw the editor into a picture and close (the tests; nothing is written)
+///   --snapshot PNG draw the editor into a picture and close (the tests; nothing is written); with --outline all (or kinds such as
+///                  Enemy,NPC) the Show strip's outlines are on, and --select selects them
 ///   --land-install FILE DIR   put the land of a world-craft.json FILE into the Legions game copy DIR (the Land tab's "Put land in the game
 ///                  copy"; never the installed game), print what was done and close
 /// </summary>
@@ -50,7 +51,8 @@ internal static class Program
             {
                 if (world is null) { Console.Error.WriteLine("--snapshot needs --world, --server or --legions."); return 2; }
                 new MainWindow(world, viewOnly: true).Snapshot(png, Arg("--tab"), args.Contains("--top", StringComparer.OrdinalIgnoreCase),
-                    args.Contains("--layers", StringComparer.OrdinalIgnoreCase), Arg("--view"));
+                    args.Contains("--layers", StringComparer.OrdinalIgnoreCase), Arg("--view"), Arg("--outline"),
+                    args.Contains("--select", StringComparer.OrdinalIgnoreCase));
                 return 0;
             }
             var viewOnly = false;

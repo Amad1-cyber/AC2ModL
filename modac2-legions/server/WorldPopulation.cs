@@ -345,13 +345,16 @@ internal sealed partial class WorldPopulation
             uint Stat(uint key, uint fallback) => quality.ints?.TryGetValue((IntStat)key, out var value) == true && value > 0 ? (uint)value : fallback;
             var storeTemplate = quality.dids?.TryGetValue((DataIdStat)312, out var storeDid) == true ? storeDid.id : 0;
             var storeGroup = quality.dids?.TryGetValue((DataIdStat)314, out var groupDid) == true ? groupDid.id : 0;
+            var nativeName = quality.weenieDesc?.name;
+            var installedName = Resolve(nativeName);
             var actor = new WorldActor {
                 Id = LongHex(S(row, "iid")), Entity = entity, Visual = visual, Type = Stat(0x14, 1),
                 At = new Placement(cell, F(row, "x"), F(row, "y"), F(row, "z"), 0),
                 Orientation = [F(row, "qw", 1), F(row, "qx"), F(row, "qy"), F(row, "qz")],
-                Scale = F(row, "scale", 1), NativeName = quality.weenieDesc?.name,
+                // Some string tables only redirect to missing records. Send the actor's fallback name in that case.
+                Scale = F(row, "scale", 1), NativeName = installedName.Length > 0 ? nativeName : null,
                 // A capture's "%hash%" name is an unresolved string reference, not a name.
-                Name = S(row, "name") is { Length: > 0 } name && name != "-" && !name.StartsWith('%') ? name : Resolve(quality.weenieDesc?.name),
+                Name = S(row, "name") is { Length: > 0 } name && name != "-" && !name.StartsWith('%') ? name : installedName,
                 Level = Stat(0x12E, 1), Maximum = Stat(0x100, 100), StoreTemplate = storeTemplate, StoreGroup = storeGroup
             };
             actor.SpawnAt = actor.At;
@@ -377,7 +380,7 @@ internal sealed partial class WorldPopulation
             actor.Description = description.StartsWith("DUMMY TEXT", StringComparison.OrdinalIgnoreCase) ? "" : description;
             if (!float.IsFinite(actor.At.X) || !float.IsFinite(actor.At.Y) || !float.IsFinite(actor.At.Z)) return null;
             if (ownLook) ownLooks.Add(actor.Id);
-            return (actor, Resolve(quality.weenieDesc?.name));
+            return (actor, installedName);
         }
         foreach (var row in document.RootElement.GetProperty("objects").EnumerateArray())
         {

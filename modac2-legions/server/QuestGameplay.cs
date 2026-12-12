@@ -35,6 +35,7 @@ internal sealed partial class GameServer
         foreach (var finished in mine.Where(quest => Progress(character, quest, character.ActiveHunts[quest.Id]) >= quest.Goal))
         {
             if (!HandIn(client, character, finished, now)) return true; // no room for its reward: said so
+            ShareExcavationHandIn(client, npc, finished, now); // the fellows beside them share the Old Cragstone Excavation (CragstoneExcavation.cs)
             if (finished.Kind == QuestGoal.Escort) FinishEscort(npc); // the giver goes home (EscortGameplay.cs)
             handedIn = true;
         }
@@ -78,6 +79,7 @@ internal sealed partial class GameServer
             client.Send(Script2002.Chat($"{(next.Kind == QuestGoal.Kill ? "Hunt" : "Quest")} accepted: {next.Title}. {next.Text}", 8));
             Speak(client, character, $"{npc.Name}:\n{next.Text}\n\n{(next.Kind == QuestGoal.Kill ? "Hunt" : "Quest")} accepted: {next.Title}.");
             QuestEffect(client, character, QuestBestowEffect);
+            ExcavationGiven(client, next); // the Warder of Cragstone's own words (CragstoneExcavation.cs)
             if (next.Kind == QuestGoal.Escort) StartEscort(client, character, next, npc);
             // (Counted again: a chain's next quest has just opened.)
             var more = offered.Count(Open);
@@ -91,7 +93,10 @@ internal sealed partial class GameServer
         if (mine.Length > 0)
         {
             foreach (var active in mine)
-                client.Send(Script2002.Chat($"{active.Title}: {Objective(active, Progress(character, active, character.ActiveHunts[active.Id]))}.", 8));
+            {
+                client.Send(Script2002.Chat($"{active.Title}: {ObjectiveOf(character, active, Progress(character, active, character.ActiveHunts[active.Id]))}.", 8));
+                ExcavationReport(client, character, active); // the Warder of Cragstone's words for the step reached
+            }
             // An escort taken but not walking (the giver was lost, or the player left the world): speaking to the giver sets out again.
             foreach (var walk in mine.Where(q => q.Kind == QuestGoal.Escort && Progress(character, q, character.ActiveHunts[q.Id]) < q.Goal && !Escorting(character, npc)))
                 StartEscort(client, character, walk, npc);
@@ -100,7 +105,8 @@ internal sealed partial class GameServer
         }
         // A resident or trader whose courier leg is still locked keeps its usual dialogue/shop.
         if (offered.All(q => q.Kind == QuestGoal.Delivery)) return false;
-        if (_npcLife.GiverNotReady.Length > 0)
+        if (ExcavationResting(client, character, npc, now)) { } // the Warder of Cragstone's own words while the excavation waits
+        else if (_npcLife.GiverNotReady.Length > 0)
             client.Send(Script2002.Chat($"{npc.Name} says, \"{NpcLifeContent.Fill(_npcLife.GiverNotReady[Random.Shared.Next(_npcLife.GiverNotReady.Length)], character.Name, npc.Name, TownOf(npc.At))}\"", 0x10));
         client.Send(Script2002.Chat(later ?? "There are no available hunts here."));
         return npc.StoreOffers.Count == 0;
@@ -160,6 +166,7 @@ internal sealed partial class GameServer
                                     (given.Count == 0 ? "." : $" and {rewards}."), 8));
         Speak(client, character, $"{quest.Title}: complete.\n\nYou receive {experience} experience{(given.Count == 0 ? "." : $" and {rewards}.")}");
         QuestEffect(client, character, QuestCompleteEffect);
+        ExcavationHandedIn(client, character, quest); // the Warder of Cragstone's words and blessing (CragstoneExcavation.cs)
         StoryPartDone(client, character, quest);
         AwardKingdomPoints(client, character, KingdomContent.Quest, "a quest done"); // KingdomGameplay.cs
         _characters.Save();
@@ -377,7 +384,7 @@ internal sealed partial class GameServer
             var giver = _world.Population.Actors.Values.FirstOrDefault(quest.From);
             var done = Progress(character, quest, progress);
             // One short line per quest (0.4.38, "unclutter the journal"): the full text is in the game's Quest window.
-            client.Send(Script2002.Chat($"{quest.Title}: {Objective(quest, done)}" + (done >= quest.Goal ? $". Return to {giver?.Name ?? "the one who sent you"}." : "."), 8));
+            client.Send(Script2002.Chat($"{quest.Title}: {ObjectiveOf(character, quest, done)}" + (done >= quest.Goal ? $". Return to {giver?.Name ?? "the one who sent you"}." : "."), 8));
         }
         return true;
     }

@@ -13,16 +13,17 @@ internal sealed partial class GameServer
     {
         if (_world is null || client.Playing is not { } character || !client.SceneReady) return;
         var at = Position(character);
-        // What the player sees: within 180 m by sight (a building's rooms and the street see each other), at most 256. A world
-        // event's raiders and boss come first, so a crowded town cannot leave them out. So that nothing flickers at the edges,
-        // what is already shown stays until 195 m and keeps its place against newcomers up to 15 m nearer.
-        const float SightRadius = 180, KeepRadius = 195, KeepBonus = 15;
+        // Players can select and examine objects the server adds to their scene. Use 300 m for that view, with the
+        // closest 180 m taking priority when the scene reaches its actor cap. Keep an extra 15 m of range for shown objects.
+        const float SightRadius = 300, NearRadius = 180, KeepBonus = 15, KeepRadius = SightRadius + KeepBonus;
         bool Shown(ulong id) => client.Visible.Contains(id);
         var actors = _world.Population.Near(at, KeepRadius, sight: true)
             .Select(a => (Actor: a, Metres: WorldPopulation.SightDistance(at, a.At)))
             .Where(x => x.Metres <= SightRadius || Shown(x.Actor.Id))
-            .OrderBy(x => x.Actor.Temporary ? 0 : x.Actor.IsNpc || x.Actor.IsPortal || x.Actor.IsLifestone ? 1 : 2)
-            .ThenBy(x => Shown(x.Actor.Id) ? x.Metres - KeepBonus : x.Metres)
+            .Select(x => (x.Actor, PriorityMetres: x.Metres - (Shown(x.Actor.Id) ? KeepBonus : 0)))
+            .OrderBy(x => x.PriorityMetres > NearRadius)
+            .ThenBy(x => x.Actor.Temporary ? 0 : x.Actor.IsNpc || x.Actor.IsPortal || x.Actor.IsLifestone ? 1 : 2)
+            .ThenBy(x => x.PriorityMetres)
             .Take(256).Select(x => x.Actor).ToDictionary(a => a.Id);
         var peers = _clients.Values
             .Where(other => other != client && other.SceneReady && other.Playing is not null)
@@ -562,6 +563,7 @@ internal sealed partial class GameServer
         var glyph = DropGlyph(actor, character); // a hoarding creature's vault glyph, now and then (GlyphGameplay.cs)
         if (glyph) lootCount++;
         if (DropQuestItem(client, character, actor)) lootCount++; // a collect quest's item, for whoever is on it (QuestGameplay.cs)
+        lootCount += DropExcavationLoot(client, character, actor); // a seal fragment or an Emblem of Order (CragstoneExcavation.cs)
         killer.Attacking = false;
         var worn = WornExperienceBonus(character); var wisdom = CharacterAttributes.ExperiencePercent(character.Attributes);
         var boosted = (CommunityExperience() > 1 ? $" ({CommunityExperience():0.##}x: {ExperienceSource()})" : "") +

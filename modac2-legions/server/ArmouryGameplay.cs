@@ -294,9 +294,10 @@ internal sealed partial class GameServer
         try
         {
             using var portal = new DatReader(path);
+            var legionsData = _world.Population.Skills.Values.Any(skill => skill.Legions);
             var palettes = new Dictionary<(uint, uint), List<(float Intensity, float R, float G, float B)>>();
             List<(float Intensity, float R, float G, float B)> PaletteOf(uint look, uint key) =>
-                palettes.TryGetValue((look, key), out var known) ? known : palettes[(look, key)] = ArmouryPalette.Read(portal, look, key);
+                palettes.TryGetValue((look, key), out var known) ? known : palettes[(look, key)] = ArmouryPalette.Read(portal, look, key, legionsData);
             var weapons = PaletteOf(WeaponPalette, 0x2);
             foreach (var entry in ArmouryCatalog.All)
             {
@@ -356,14 +357,48 @@ internal sealed partial class GameServer
 }
 
 /// <summary>
-/// A native appearance table's palette (lookprobe's reader, 0.4.77): the record is <c>[id][nBases][bases][keys]</c>, then per key
-/// <c>[key][count]</c> collections of <c>[intensity][nAtoms]</c> four-word atoms (template, modifier, mesh type, material type),
-/// opacity atoms (none here), replacement pairs, particle and effect lists (none here) and three-word icon atoms. A key the record
-/// lacks is looked up in its bases. Each atom's colour is its material modifier's first colour property.
+/// Native appearance palettes, including inherited palettes. Legions adds a priority to each material and mesh replacement atom.
+/// The 2002 archive uses the older layout without priorities.
 /// </summary>
 internal static class ArmouryPalette
 {
-    public static List<(float Intensity, float R, float G, float B)> Read(DatReader portal, uint table, uint wanted)
+    public static List<(float Intensity, float R, float G, float B)> Read(DatReader portal, uint table, uint wanted, bool legions) =>
+        legions ? ReadLegions(portal, table, wanted) : ReadClassic(portal, table, wanted);
+
+    private static List<(float Intensity, float R, float G, float B)> ReadLegions(DatReader portal, uint table, uint wanted)
+    {
+        var seen = new HashSet<uint>();
+        List<(float, float, float, float)>? Visit(uint id)
+        {
+            var record = new DataId(id);
+            if (!seen.Add(id) || !portal.contains(record)) return null;
+            try
+            {
+                using var data = portal.getFileReader(record);
+                var appearance = new AppearanceTable(data);
+                if (appearance.atoms.TryGetValue(wanted, out var entries))
+                {
+                    var colours = new List<(float, float, float, float)>();
+                    foreach (var entry in entries)
+                        foreach (var atom in entry.materialModifiers)
+                            if (Colour(portal, atom.modifierDid.id) is { } colour)
+                                colours.Add((entry.intensity, colour.R, colour.G, colour.B));
+                    if (colours.Count > 0) return colours;
+                }
+                foreach (var inherited in appearance.baseAppearance)
+                    if (Visit(inherited) is { Count: > 0 } colours) return colours;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException)
+            {
+                // An unreadable look can still use the item's default colour.
+            }
+            return null;
+        }
+        return Visit(table) ?? [];
+    }
+
+    // The 2002 layout stores four words per material atom, two per mesh replacement and three per icon atom.
+    private static List<(float Intensity, float R, float G, float B)> ReadClassic(DatReader portal, uint table, uint wanted)
     {
         var seen = new HashSet<uint>();
         List<(float, float, float, float)>? Visit(uint id)

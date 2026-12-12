@@ -31,6 +31,7 @@ internal sealed partial class MainWindow
         var chest = Theme.Button("Place chest…", (_, _) => Safely(AuthorChest));
         chest.IsEnabled = !_readOnly;
         panel.Children.Add(chest);
+        panel.Children.Add(PortalCreatorButton());
         return panel;
     }
 

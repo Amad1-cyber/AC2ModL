@@ -49,7 +49,7 @@ internal sealed class NativeModels : IDisposable
         return portal is null ? null : new NativeModels(portal, OpenArchive(Path.Combine(world.GameFolder, "cell_1.dat")), visuals);
     }
 
-    private static DatReader? OpenArchive(string path)
+    internal static DatReader? OpenArchive(string path)
     {
         AC2Reader? input = null;
         try

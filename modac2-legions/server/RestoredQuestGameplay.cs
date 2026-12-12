@@ -19,7 +19,9 @@ namespace MODAC2.Server;
 /// offered, and it is done when all are handed in (each counted once). Its hand-in gives the story's reward.</item>
 /// <item>Errands (<c>"type": "visit"</c>): the giver hands over something bound to carry to a place's stone, shrine or obelisk;
 /// double-clicking it there finishes the errand, and an obelisk then gives the way to the next. Escorts walk with you (<c>"escort"</c>).
-/// A dungeon's warden is hunted as itself (<c>"warden"</c>, <c>"dungeon"</c>: the Hovel's Filth King for Kill the Filthking).</item>
+/// A dungeon's warden is hunted as itself (<c>"warden"</c>, <c>"dungeon"</c>: the Hovel's Filth King for Kill the Filthking).
+/// A dungeon's own errand (<c>"library"</c>: the Old Cragstone Excavation) is given as a warden quest is, and done by bringing back
+/// its <c>"item"</c>; what happens on the way is CragstoneExcavation.cs.</item>
 /// <item>Culling: in each starting town, its keeper of bounties asks for the commonest creatures of each level band around it,
 /// again every few hours (humanoids' heads are paid for besides: <c>@bounty</c>).</item>
 /// </list>
@@ -124,7 +126,7 @@ internal sealed partial class GameServer
             // First what each needs from the world: its creatures, its place, its giver, its level.
             var resolved = new Dictionary<int, (WorldActor Giver, uint[] Targets, WorldActor? Receiver, uint Level)>();
             var wardenOf = new Dictionary<int, string>();
-            foreach (var plan in plans.Where(p => p.Type == "warden"))
+            foreach (var plan in plans.Where(p => p.Type is "warden" or "library"))
             {
                 // A dungeon's warden (the Hovel's Filth King): matched by the warden it is, not by its body's entity, which a
                 // captured kind restored on its kin's body shares with every one of that kin.
@@ -142,7 +144,7 @@ internal sealed partial class GameServer
                 resolved[plan.Index] = (giver, [], null, plan.Level > 0 ? plan.Level : Math.Max(1, dungeon.TypicalLevel));
                 wardenOf[plan.Index] = dungeon.Name;
             }
-            foreach (var original in plans.Where(p => p.Type is not ("story" or "warden")).ToArray())
+            foreach (var original in plans.Where(p => p.Type is not ("story" or "warden" or "library")).ToArray())
             {
                 var plan = original;
                 var kin = KindOf(plan.Kinds);
@@ -207,7 +209,7 @@ internal sealed partial class GameServer
                 var kind = plan.Type switch
                 {
                     "collect" => QuestGoal.Collect, "visit" => QuestGoal.Delivery, "escort" => QuestGoal.Escort, "story" => QuestGoal.Story,
-                    "warden" => QuestGoal.Warden, _ => QuestGoal.Kill
+                    "warden" => QuestGoal.Warden, "library" => QuestGoal.Collect, _ => QuestGoal.Kill
                 };
                 var parts = kind == QuestGoal.Story ? plans.Where(p => p.Type != "story" && resolved.ContainsKey(p.Index)).Select(IdOf).ToArray() : [];
                 Placement? destination = null;

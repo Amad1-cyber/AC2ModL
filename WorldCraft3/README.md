@@ -7,7 +7,7 @@ source (this folder), its own build (`..\publish-worldcraft3.ps1` → `..\dist\W
 
 ## Opening a world
 
-Start it (desktop shortcut **MOD-AC2 World Craft 3 v3.1.0 Build 4**: the name carries the version and build) and choose **Edit the Legions world**, or `--legions` on the command line.
+Open the **MOD-AC2 World Craft 3** desktop shortcut and choose **Edit the Legions world**, or use `--legions` on the command line.
 
 | Opens | What it is |
 |---|---|
@@ -27,6 +27,36 @@ Start it (desktop shortcut **MOD-AC2 World Craft 3 v3.1.0 Build 4**: the name ca
   gives each race its original start back. A race with no start while others have one begins at the game's own start (Arwic): the Starts tab,
   Save and Save to AC2Worlds… say so. Starts under the land are lifted onto it when you save, and starts on the land follow it when you reshape it.
 - The Legions world is shared with other players: saving changes it for everyone on it.
+
+## Seeing and selecting by kind (the Show strip)
+
+The strip at the foot of the 3D view picks out what the world holds, each kind in its own colour, with how many of it are in the landblocks drawn
+round the view (the toolbar's **View** blocks):
+
+| Chip | Outlines |
+|---|---|
+| **Objects** (white) | props, chests and signs |
+| **Assets** (cyan) | lifestones and the world's other fixed pieces |
+| **Portals** (violet) | portals |
+| **NPCs** (blue) | vendors, quest givers, trainers and the other people |
+| **Enemies** (red) | creatures that fight |
+| **Items** (green) | items lying on the ground |
+
+- A chip turned on draws a box round every placement of its kind and a pin above it. Both are sized for their distance from the camera, so a
+  placement far off is as easy to see as one near; a click on the box or the pin selects the placement, as a click on the placement does.
+- **All** (or **O**) outlines every kind at once; again turns them off.
+- **Select them** (or **Ctrl+A**) selects every outlined placement in view (with nothing outlined, every placement in view); right-clicking a
+  chip selects that kind alone. Move, Rotate, Scale, Remove, Duplicate and the inspector then act on all of them; click empty ground to let go.
+- The outlines follow **Indoor too** and the outliner's hidden placements; the game's own scenery (the land's buildings, trees and rocks) is part
+  of the land, not a placement, and is not outlined.
+
+## Creating a portal
+
+1. Open **Portal Creator** in the toolbar or the **Create** tab.
+2. Choose a named area, town, place, or region, or search for a placed object or person. Use **Pick on the 3D map** to click the landing spot yourself.
+3. Click the ground where the portal entrance should appear, then use **Save** or **Update world**.
+
+Object and NPC destinations use the location you selected when creating the route. To change a route, right-click its portal in the Outliner and choose **Change portal destination**. The portal is saved with the world and travels with **Save to AC2Worlds**.
 
 ## Saving a world for the Legions Server Tool (AC2Worlds)
 

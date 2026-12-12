@@ -18,6 +18,7 @@ internal sealed partial class GameServer
         var command = text.Trim();
         // @xp N: earn N experience, as a kill would give it.
         var words = command.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (HandleExcavationDevCommand(client, character, words)) return true; // @excavation [ready|portal|library|cache] (CragstoneExcavation.cs)
         if (words.Length == 2 && words[0].Equals("@xp", StringComparison.OrdinalIgnoreCase))
         {
             if (!uint.TryParse(words[1], out var amount) || amount == 0) client.Send(Script2002.Chat("Use @xp followed by a whole number, e.g. @xp 500."));

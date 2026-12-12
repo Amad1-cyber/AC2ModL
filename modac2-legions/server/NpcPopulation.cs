@@ -225,9 +225,10 @@ internal static class NpcPopulation
         if (definition.Visual == 0) return Rebuild(definition, portal, at);
         using var reader = portal.getFileReader(new DataId(0x81000000 | (definition.Entity & 0xFFFFFF)));
         var q = new CBaseQualities(reader);
+        var nativeName = q.weenieDesc?.name;
         var description = q.stringInfos?.TryGetValue((StringInfoStat)258, out var text) == true ? resolve(text) : "";
         return new WorldActor { Entity = definition.Entity, Visual = definition.Visual, Type = 0x2004F, Name = definition.Name,
-            NativeName = q.weenieDesc?.name, At = at, SpawnAt = at,
+            NativeName = resolve(nativeName).Length > 0 ? nativeName : null, At = at, SpawnAt = at,
             Description = description.StartsWith("DUMMY TEXT", StringComparison.OrdinalIgnoreCase) ? "" : description };
     }
 

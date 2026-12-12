@@ -99,8 +99,9 @@ internal sealed partial class GameServer : IDisposable
         // The same object placed twice on one spot (found by the world audit, WorldAudit.cs): the later copy is left out.
         if (RemoveStackedTwins() is var twins and > 0) Log.Info($"Stacked twins: {twins} object(s) placed twice on the same spot left out.");
         // Props left out of an area (content/removed-props.json): the clutter of the Cragstone ruins.
-        if (world is not null) foreach (var (area, kind, count) in RemovedProps.Apply(world.Population, RemovedProps.Load(Path.Combine(AppContext.BaseDirectory, "content", "removed-props.json"))))
-            Log.Info($"Removed props: {count} {kind} left out of {area}.");
+        if (world is not null) foreach (var (area, kind, count, kept) in RemovedProps.Apply(world.Population, RemovedProps.Load(Path.Combine(AppContext.BaseDirectory, "content", "removed-props.json"))))
+            Log.Info($"Removed props: {count} {kind} left out of {area}" + (kept.Count == 0 ? "." :
+                $"; {kept.Count} kept: " + string.Join(", ", kept.Select(a => { var (n, e) = MapCoordinates(a.At); return $"{FormatMapCoordinates(n, e)} (cell 0x{a.At.Cell:X8}, {a.At.X:0.0}, {a.At.Y:0.0}, entity 0x{a.Entity:X8})"; })) + "."));
         // Kingsland's armour rule (content/combat.json), read now so the start-up log says what is in force.
         _ = Armour;
         // Each dungeon's warden (its strongest creature, made an Elder one).
@@ -110,6 +111,7 @@ internal sealed partial class GameServer : IDisposable
         if (!Omitted("chests")) PlaceTreasureChests(); // a chest beside every warden and vault shard (TreasureChestGameplay.cs)
         if (!Omitted("props")) PlaceDungeonTorches(); // two Standing Torches at each dungeon's way in and by its warden's chest (DungeonProps.cs)
         if (!Omitted("caches")) PlaceLootCaches(); // the adventurers' caches of the armoury's pieces (ArmouryGameplay.cs)
+        if (!Omitted("excavation")) PlaceCragstoneExcavation(); // the Old Cragstone Excavation's Drudges, library and seal (CragstoneExcavation.cs)
         RebindMovedLifestones(); // characters bound at a lifestone that content/lifestones.json moved: bound where it stands now
         if (!Omitted("mines")) PlaceMiningStones(); // Kingsland's own mining stones beside the wilderness camps (MiningGameplay.cs)
         StartArea.Load(Path.Combine(AppContext.BaseDirectory, "content", "start-area.json")); // the Arwic start left clear of forges and springs (StartArea.cs)

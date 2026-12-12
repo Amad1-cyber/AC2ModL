@@ -184,6 +184,7 @@ internal sealed partial class GameServer
         // A communal forge first: it has a mine's entity (CraftingVocations.ForgeEntity), so the mining code would take it for a stone.
         if (UseForge(client, actor)) return; // a communal forge (CraftingVocations.cs)
         if (UseProp(client, actor)) return; // a Standing Torch (DungeonProps.cs): it has a mine's entity too
+        if (UseExcavationObject(client, actor)) return; // the Cragstone Blueprints in the Old Cragstone Library (CragstoneExcavation.cs)
         if (character.Health > 0 && UseMine(client, actor)) return; // a mining stone (MiningGameplay.cs)
         if (character.Health == 0) { client.Send(Script2002.Chat("You cannot use world objects while dead.")); return; }
         if (WorldPopulation.Distance(Position(character), actor.At) > (actor.IsNpc ? 8 : IsShard(actor) ? ShardReach : 4))
@@ -226,6 +227,7 @@ internal sealed partial class GameServer
             if (actor.Sealed is { } sealedPortal) { client.Send(Script2002.Chat(sealedPortal)); return; }
             if (character.Level < PlayerProgression.Reachable(actor.RequiredLevel)) { client.Send(Script2002.Chat($"This portal requires level {PlayerProgression.Reachable(actor.RequiredLevel)}.")); return; }
             if (!OpenVault(client, character, actor)) return; // a vault's portal opens for its glyph (GlyphGameplay.cs)
+            if (!PassLibraryPortal(client, character, actor)) return; // the Old Cragstone Library opens for its seal (CragstoneExcavation.cs)
             Log.Info($"{character.Name} used portal 0x{actor.Id:X16} to cell 0x{destination.Cell:X8} " +
                      $"(selection 0x{client.ClientSelection:X16}, examined 0x{client.Examined:X16}).");
             PortalSwirl(client, character);

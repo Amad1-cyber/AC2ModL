@@ -1,11 +1,15 @@
 {
-  "note": "Props the world leaves out of an area (1 December 2026, your \"fix Cragstone: remove all unwanted props such as teaching stones, turmoils, barrels, mine matters, from the area, from the game\"; 3 December 2026, your \"remove all junk items from the Cragstone props\": the whole town, twelve landblocks, and the hearts, rings, talisman and fork left lying on its ground). Each area names its outdoor landblocks and the kinds of object taken out of them at start-up; people, portals, forges, obelisks and everything else stay.",
+  "note": "Props the world leaves out of an area (1 December 2026, your \"fix Cragstone: remove all unwanted props such as teaching stones, turmoils, barrels, mine matters, from the area, from the game\"; 3 December 2026, your \"remove all junk items from the Cragstone props\": the whole town, twelve landblocks, and the hearts, rings, talisman and fork left lying on its ground; 11 December 2026, your \"remove all the altar of turmoils but one in Cragstone / remove all the teaching stones but 1 in Cragstone\": one of each is kept, the teaching stone on raising skills, the only one of its lesson there, and the altar beside it, at 33.1N, 12.2W). Each area names its outdoor landblocks and the kinds of object taken out of them at start-up; people, portals, forges, obelisks and everything else stay. Each keep row spares the one object of its kind standing nearest its spot (cell, x, y).",
   "areas": [
     {
       "name": "Cragstone",
       "landblocks": ["0x6EA7", "0x6EA8", "0x6EA9", "0x6EAA", "0x6FA7", "0x6FA8", "0x6FA9", "0x6FAA", "0x70A7", "0x70A8", "0x70A9", "0x70AA"],
       "remove": ["Teaching Stone", "Altar of Turmoil", "Altar of Order", "Barrel", "Celestial Matter Mine", "Energy Lattice Mine", "Dark Metal Mine",
-                 "Living Tyrant Heart", "Gold Ring", "Blessed Talisman", "War Fork"]
+                 "Living Tyrant Heart", "Gold Ring", "Blessed Talisman", "War Fork"],
+      "keep": [
+        { "name": "Teaching Stone", "cell": "0x6FA9003E", "x": 159.7, "y": 109.6 },
+        { "name": "Altar of Turmoil", "cell": "0x6FA9003E", "x": 156.9, "y": 112.5 }
+      ]
     }
   ]
 }

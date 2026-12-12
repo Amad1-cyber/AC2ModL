@@ -41,6 +41,8 @@ public class CSurfaceDesc {
 
     public class LScapeMaterialDesc {
 
+        public long TileWidthOffset { get; }
+
         // LScapeMaterialDesc
         public DataId materialDid; // material_id
         public float frequency; // frequency
@@ -49,6 +51,7 @@ public class CSurfaceDesc {
         public LScapeMaterialDesc(AC2Reader data) {
             materialDid = data.ReadDataId();
             frequency = data.ReadSingle();
+            TileWidthOffset = data.BaseStream.Position;
             tileWidth = data.ReadSingle();
         }
     }

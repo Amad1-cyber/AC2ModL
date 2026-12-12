@@ -28,6 +28,11 @@ namespace WorldCraft3
         /// <summary>What each version brought (newest first): the toolbar's version button shows it.</summary>
         public static readonly (string Version, string Builds, string What)[] History =
         [
+            ("3.3.0", "build 7", "Show strip on the 3D view: Objects, Assets, Portals, NPCs, Enemies and Items, each in its own colour with how many are in view. " +
+                                 "A chip outlines every placement of its kind (a box and a pin, sized to stay visible near and far; click either to select it); " +
+                                 "All or O outlines them all; Select them or Ctrl+A selects every outlined placement in view, and right-clicking a chip selects that kind."),
+            ("3.2.0", "build 6", "New gold portal app icon."),
+            ("3.2.0", "build 5", "Portal Creator: send players to a map location, region, object, person or a point you pick in the 3D view."),
             ("3.1.0", "build 4", "P player start: press P on the land (or the toolbar's P) and every race starts there, on the land you made, facing your view; " +
                                  "Land → Put land in the game copy, so the game shows land you made; AC2ModL can be switched to that copy from the Land tab; " +
                                  "starts under the land are lifted onto it when you save; version and build count in the window and the desktop shortcut."),

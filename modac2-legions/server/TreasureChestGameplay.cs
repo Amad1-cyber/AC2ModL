@@ -59,6 +59,7 @@ internal sealed partial class GameServer
         {
             if (Elapsed < state.FullAt)
             { client.Send(Script2002.Chat($"The {chest.Name} is empty. It fills again in {Math.Ceiling((state.FullAt - Elapsed) / 60):0} minute(s).", 8)); return true; }
+            if (!UnlockOrderCache(client, character, chest)) return true; // the Old Cragstone Excavation's Order Cache wants an Emblem of Order
             var items = new List<SavedItem>();
             var treasure = _world!.Population.Treasure;
             var cache = _caches.Contains(chest.Id);
